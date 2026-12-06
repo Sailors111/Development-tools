@@ -14,6 +14,6 @@
 
 这部分记录各AI Agent工具的配置、实际工作流程和可复用的skills示例。
 
-- [Codex · AGENTS.md](agent-notes/codex/AGENTS.md)
-- [Claude Code · CLAUDE.md](agent-notes/claudecode/CLAUDE.md)
-- [Antigravity · GEMINI.md](agent-notes/antigravity/GEMINI.md)
+- [OpenAI Codex](agent-notes/AGENTS.md)
+- [Anthropic Claude Code](agent-notes/CLAUDE.md)
+- [Google Antigravity](agent-notes/GEMINI.md)
