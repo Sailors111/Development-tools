@@ -104,6 +104,25 @@ sftp username@ip
 | `get -r dir` | 下载目录 |
 | `exit` | 退出 SFTP |
 
+### 2.3 用 rsync 同步目录
+
+反复上传实验脚本或下载实验结果时，`rsync` 默认按文件大小和修改时间判断是否需要传输。本地和服务器均需安装 `rsync`。以下命令在本地执行，将 `user@server` 换成自己的 SSH 登录地址。
+
+```bash
+# 预览上传：列出 scripts/ 中需要同步到远程 lab-scripts/ 的条目
+rsync -ai --dry-run ./scripts/ user@server:lab-scripts/
+
+# 确认清单后，执行同一次上传
+rsync -ai ./scripts/ user@server:lab-scripts/
+
+# 实验结束后，将远程主目录下的 results/ 下载到本地
+rsync -ai user@server:results/ ./results/
+```
+
+`-a` 递归同步并保留修改时间等属性，`-i` 列出每个条目的变化，`--dry-run`（简写 `-n`）只预览。再次下载时，目标目录中独有的文件默认保留。
+
+**源目录末尾的斜杠决定复制哪一层。** 假设目标 `lab-scripts/` 已存在，源写成 `./scripts/` 时，`train.py` 会放在 `lab-scripts/train.py`；写成 `./scripts` 时，则会放在 `lab-scripts/scripts/train.py`。若 SSH 使用 2222 端口，在源路径之前加上 `-e 'ssh -p 2222'`。
+
 ---
 
 ## 3. SSH 端口转发
@@ -381,6 +400,7 @@ sudo systemctl status ssh
 | 上传文件 | `scp file user@ip:/path/` |
 | 下载文件 | `scp user@ip:/path/file ./` |
 | 上传目录 | `scp -r dir user@ip:/path/` |
+| 同步远程结果到本地 | `rsync -ai user@server:results/ ./results/` |
 | 本地端口转发 | `ssh -L 8080:host:80 user@ip` |
 | 远程端口转发 | `ssh -R 1080:127.0.0.1:7900 user@ip` |
 | 动态端口转发 | `ssh -D 1080 user@ip` |
