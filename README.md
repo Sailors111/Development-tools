@@ -10,9 +10,9 @@
 | [Linux文件与目录操作](terminal-notes/linux.md) | 按文件名或内容搜索、查看和修改权限、建立链接、解压文件、检查磁盘占用。 |
 | [SSH远程操作](terminal-notes/ssh.md)           | 配置密钥和主机别名、连接服务器、传输文件、设置端口转发、排查连接问题。 |
 
-## 编程助手笔记
+## AI Agent笔记
 
-这部分刚开始整理，计划记录各工具的配置、实际工作流程和可复用的skills示例。
+这部分记录各AI Agent工具的配置、实际工作流程和可复用的skills示例。
 
 - [Codex · AGENTS.md](agent-notes/codex/AGENTS.md)
 - [Claude Code · CLAUDE.md](agent-notes/claudecode/CLAUDE.md)
