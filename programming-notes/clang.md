@@ -1,398 +1,245 @@
-# C语言基本语法综述
+# C语言语法速查
 
-以下示例采用C17标准。每个包含`main`的代码块都是一个独立程序，假设源文件名为`main.c`：
+[基础语法](#基础语法) · [字符串函数](#字符串函数) · [输入输出](#输入输出) · [文件操作](#文件操作) · [内存操作](#内存操作)
 
-```bash
-gcc -std=c17 -Wall -Wextra -Wpedantic main.c -o main
-./main
-```
+采用C17标准。每个示例可单独编译：`gcc -std=c17 -Wall -Wextra -Wpedantic main.c -o main`。
 
-## 基本数据类型
+| 想做什么 | 常用函数 | 头文件 |
+| --- | --- | --- |
+| 比较、查找、拆分字符串 | `strcmp`、`strchr`、`strstr`、`strtok` | `<string.h>` |
+| 将字符串转为数字 | `strtol`、`strtod` | `<stdlib.h>` |
+| 读一行、解析字段、格式化输出 | `fgets`、`sscanf`、`snprintf` | `<stdio.h>` |
+| 打开、读写、定位、关闭文件 | `fopen`、`fread`、`fwrite`、`fseek`、`fclose` | `<stdio.h>` |
+| 申请、扩容、释放内存 | `malloc`、`calloc`、`realloc`、`free` | `<stdlib.h>` |
+| 填充、复制、比较字节 | `memset`、`memcpy`、`memmove`、`memcmp` | `<string.h>` |
+
+## 基础语法
 
 **变量与数据类型**
 
-定义变量的常用写法是`类型 变量名 = 初始值;`。例如，`int score = 85;`定义了一个整型变量。若初始值不应再改变，可用`const`限定类型，如`const int pass_line = 60;`。
-
-| 类别 | 类型 | 写法示例 | 用途 |
-| --- | --- | --- | --- |
-| 整型 | `short`、`int`、`long`、`long long` | `int score = 85;` | 保存不同范围的整数 |
-| 无符号整型 | `unsigned int`、`unsigned long`等 | `unsigned int count = 10U;` | 保存非负整数 |
-| 浮点型 | `float`、`double`、`long double` | `float rate = 0.5f;`、`double pi = 3.14159;` | 表示带小数的数值 |
-| 字符型 | `char`、`signed char`、`unsigned char` | `char grade = 'A';` | 保存字符或单个字节的数据 |
-| 布尔型 | `_Bool`、`bool` | `bool passed = true;` | 表示真假，C17中使用`bool`、`true`和`false`需包含`<stdbool.h>` |
-| 空类型 | `void` | `void print_menu(void);` | 函数名前的`void`表示无返回值，括号内的`void`表示无参数 |
-
-`sizeof`返回类型或对象占用的字节数，结果类型为`size_t`。`sizeof(char)`恒为1，其他类型的大小可能因平台而异。
-
-```c
-#include <stdio.h>
-
-int main(void) {
-    int score = 85;
-    printf("%zu\n", sizeof(char));  // 查看类型的大小，输出1
-    printf("%zu\n", sizeof score);  // 查看变量的大小，与sizeof(int)相同
-    return 0;
-}
-```
-
-**类型转换**
-
-| 转换方式 | 写法 | 说明 |
+| 类别 | 常用写法 | 要点 |
 | --- | --- | --- |
-| 隐式转换 | `175 / 2.0` | `2.0`是`double`，整数`175`自动转换为`double`后再相除 |
-| 强制转换 | `(double)total / count` | 用`(目标类型)表达式`显式转换类型，这里先把`total`转为`double` |
-
-两个整数相除时，结果向零截断。要保留小数部分，应在除法之前将至少一个操作数转换为浮点型。
-
-```c
-#include <stdio.h>
-
-int main(void) {
-    int total = 175, count = 2;
-    double a = total / count;          // 先做整数除法，再把87转换为87.0
-    double b = (double)total / count;  // 先转换，再做浮点除法
-    printf("%.1f %.1f\n", a, b);       // 87.0 87.5
-    return 0;
-}
-```
+| 整型 | `int n = 10;`、`long long sum = 0LL;` | 按取值范围选用`short`、`int`、`long`、`long long` |
+| 无符号整型 | `unsigned int count = 10U;` | 只表示非负整数，注意减法可能回绕 |
+| 浮点型 | `float rate = 0.5f;`、`double pi = 3.14;` | 浮点常量默认是`double`，后缀`f`和`L`分别表示`float`和`long double` |
+| 字符与字符串 | `char ch = 'A';`、`char s[] = "A";` | `s`含两个字节：`'A'`和`'\0'` |
+| 布尔型 | `bool ok = true;` | C17需包含`<stdbool.h>`；条件中0为假，非0为真 |
+| 空类型 | `void reset(void);` | 前一个`void`表示无返回值，后一个表示无参数 |
+| 限定与存储 | `const int max = 100;`、`static int calls;` | `const`限定只读；局部`static`变量在多次调用间保留值 |
+| 类型转换 | `(double)sum / n` | `175 / 2`为87，`(double)175 / 2`为87.5 |
+| 字节数 | `size_t bytes = sizeof(int);` | `sizeof`返回`size_t`，`sizeof(char)`恒为1 |
 
 **常用运算符**
 
 | 类别 | 运算符 | 示例 |
 | --- | --- | --- |
-| 算术 | `+`、`-`、`*`、`/`、`%` | `n % 2`取整数除以2的余数 |
-| 赋值 | `=`、`+=`、`-=`、`*=`、`/=` | `sum += x`将`x`累加到`sum` |
-| 自增、自减 | `++`、`--` | `++i`先递增再取值，`i++`取递增前的值 |
-| 比较 | `==`、`!=`、`<`、`<=`、`>`、`>=` | `a == b`判断相等，`a = b`执行赋值 |
-| 逻辑 | `&&`、`\|\|`、`!` | `x >= 0 && x <= 100`判断范围 |
+| 算术与赋值 | `+`、`-`、`*`、`/`、`%`、`=`、`+=`、`-=` | `sum += n % 10;`累加个位数 |
+| 自增、自减 | `++`、`--` | `++i`取递增后的值，`i++`取递增前的值 |
+| 比较与逻辑 | `==`、`!=`、`<`、`<=`、`>`、`>=`、`&&`、`\|\|`、`!` | `x >= 0 && x <= 100` |
 | 按位 | `&`、`\|`、`^`、`~`、`<<`、`>>` | `1U << 3`得到8 |
 | 条件 | `? :` | `a > b ? a : b`取较大值 |
 
-下面用比较和逻辑运算符判断成绩是否有效，再用条件运算符选择输出内容：
+**程序控制结构**
 
-```c
-#include <stdbool.h>
-#include <stdio.h>
-
-int main(void) {
-    int score = 85;
-    bool valid = score >= 0 && score <= 100;
-    puts(valid ? "Valid" : "Invalid");  // Valid
-    return 0;
-}
-```
-
-## 程序控制结构
-
-**顺序结构**
-
-程序按语句出现的顺序依次执行。例如，先给笔试和面试成绩赋值，再计算平均分，最后输出结果。
-
-```c
-#include <stdio.h>
-
-int main(void) {
-    int written = 80;
-    int interview = 90;
-    double score = (written + interview) / 2.0;
-    printf("%.1f\n", score);  // 85.0
-    return 0;
-}
-```
-
-**选择结构**
-
-选择结构根据条件或表达式的值决定执行哪个分支。`if`适合判断范围或组合条件，`switch`适合匹配多个离散的整数值。
-
-| 关键字或组合 | 常用写法 | 作用 |
+| 结构 | 写法 | 执行规则 |
 | --- | --- | --- |
-| `if` | `if (条件) { ... }` | 条件为真（非0）时执行该分支 |
-| `else if` | `else if (条件) { ... }` | 前面的条件都为假时，继续判断下一个条件 |
-| `else` | `else { ... }` | 前面的条件都为假（0）时执行该分支 |
-| `switch` | `switch (表达式) { ... }` | 根据整数表达式的值选择分支 |
-| `case` | `case 常量表达式:` | 标记与指定整数常量值匹配的分支入口 |
-| `default` | `default:` | 没有匹配的`case`时从此处开始执行，可省略 |
-| `break` | `break;` | 退出最近一层`switch`或循环，避免继续执行后续分支 |
+| 顺序 | `int x = 1; x += 2;` | 按语句顺序执行 |
+| 选择 | `if (条件) { ... } else if (条件) { ... } else { ... }` | 执行首个条件为真的分支，否则执行可选的`else` |
+| 选择 | `switch (x) { case 1: ... break; default: ... }` | 按整数值匹配`case`；没有`break`等跳转时继续向下执行 |
+| 循环 | `for (int i = 0; i < n; ++i) { ... }` | 初始化一次，每轮判断条件、执行循环体、更新变量 |
+| 循环 | `while (条件) { ... }`、`do { ... } while (条件);` | 前者先判断，后者至少执行一次 |
+| 跳转 | `break;`、`continue;`、`return x;` | 分别退出最近的循环或`switch`、跳过本轮剩余语句、从函数返回 |
 
-下面分别用`if`和`switch`判断成绩等级，假设分数为0到100之间的整数：
+**数组、函数、指针与结构体**
 
-```c
-#include <stdio.h>
+| 用途 | 写法 | 要点 |
+| --- | --- | --- |
+| 初始化数组 | `int a[5] = {1, 2};` | 其余元素为0，有效下标为0到4 |
+| 访问二维数组 | `int m[2][3] = {0};` | `m[1][2]`是第2行第3列 |
+| 计算元素个数 | `sizeof a / sizeof a[0]` | `a`必须是数组，不能是指针 |
+| 声明函数 | `int sum(const int a[], size_t n);` | 数组形参调整为指针，长度单独传入 |
+| 取地址与解引用 | `int *p = &x; *p = 3;` | C按值传参，要修改调用者的变量可传其地址 |
+| 指针运算 | `int *p = a;` | `p + 1`指向下一个元素，`*(p + 1)`等价于`a[1]` |
+| 指针限定 | `const int *p`、`int *const p = &x;` | 前者不能通过`p`修改对象，后者不能改变`p`的指向 |
+| 结构体 | `typedef struct { int id; } Student;` | 对象用`s.id`，指针用`ptr->id`，等价于`(*ptr).id` |
 
-int main(void) {
-    int score = 85;
+## 字符串函数
 
-    if (score >= 90) {
-        puts("A");
-    } else if (score >= 80) {
-        puts("B");
-    } else {
-        puts("C");
-    }
+**长度、比较与查找：`<string.h>`**
 
-    switch (score / 10) {
-        case 10:
-        case 9:
-            puts("A");
-            break;
-        case 8:
-            puts("B");
-            break;
-        default:
-            puts("C");
-    }
-    return 0;
-}
-```
+C字符串以`'\0'`结尾。对于`char s[16] = "Ada";`，`sizeof s`是缓冲区容量16，`strlen(s)`是内容长度3，存储这个字符串至少需要4字节。UTF-8文本的字节数不一定等于字符数。
 
-两种写法都输出`B`。`case 10:`和`case 9:`之间没有`break`，因此100分和90到99分共用同一段代码，均输出`A`。
+| 调用 | 作用 | 返回值或示例 |
+| --- | --- | --- |
+| `strlen(s)` | 统计首个`'\0'`之前的字节数 | `size_t`，不含结束符 |
+| `strcmp(a, b)` | 按字节比较两个字符串 | 小于、等于、大于分别返回负数、0、正数；判断内容相等用`strcmp(a, b) == 0` |
+| `strncmp(a, b, n)` | 最多比较前`n`字节 | `strncmp("main.c", "main", 4) == 0` |
+| `strchr(s, c)`、`strrchr(s, c)` | 查找字符`c`首次、末次出现的位置 | 返回指向该字符的指针，找不到返回`NULL` |
+| `strstr(s, sub)` | 查找子串`sub`首次出现的位置 | 返回指向匹配起点的指针，找不到返回`NULL` |
+| `strspn(s, set)` | 统计开头连续属于`set`的字节数 | `strspn("123abc", "0123456789")`为3 |
+| `strcspn(s, set)` | 统计开头连续不属于`set`的字节数 | 若没有遇到集合中的字符，返回`strlen(s)` |
 
-**循环结构**
+**复制、拼接与拆分：`<string.h>`**
 
-| 语句                         | 执行顺序                                       | 适用场景           |
-| ---------------------------- | ---------------------------------------------- | ------------------ |
-| `for (初始化; 条件; 更新)` | 初始化一次，每轮先判断，再执行循环体，最后更新 | 遍历数组、计数     |
-| `while (条件)`             | 先判断，再执行循环体                           | 处理数量未知的输入 |
-| `do { ... } while (条件);` | 先执行循环体，再判断，至少执行一次             | 重复显示菜单       |
+`dst`表示可写的目标数组，`src`表示源字符串。拼接前，`dst`必须已经包含以`'\0'`结尾的字符串。下面四个复制、拼接函数都返回`dst`，要求目标空间足够且源和目标不重叠。
 
-下面三种写法都计算1到5的和：
+| 调用 | 会写入多少 | 容易混淆的地方 |
+| --- | --- | --- |
+| `strcpy(dst, src)` | 复制`strlen(src) + 1`字节 | 包括末尾的`'\0'`，不检查容量 |
+| `strncpy(dst, src, n)` | 写满`n`字节，源较短时补零 | 若源长度不小于`n`，不会自动补结束符 |
+| `strcat(dst, src)` | 从`dst`原结束符处追加`src`及其结束符 | 总容量至少为`strlen(dst) + strlen(src) + 1` |
+| `strncat(dst, src, n)` | 最多追加`n`个内容字节，再写一个结束符 | `n`是最多追加的长度，不是整个目标数组的容量 |
 
-```c
-#include <stdio.h>
+- **拼接并检查截断**：用`snprintf(dst, sizeof dst, "%s%s", a, b)`，返回值的判断见[输入输出](#输入输出)。
+- **逐段拆分**：首次调用`strtok(s, ",;")`，之后用`strtok(NULL, ",;")`，没有下一段时返回`NULL`。它会修改原数组、跳过连续分隔符，不能传字符串字面量。
 
-int main(void) {
-    int a = 0, b = 0, c = 0;
-    for (int i = 1; i <= 5; ++i) {
-        a += i;
-    }
-
-    int j = 1;
-    while (j <= 5) {
-        b += j;
-        ++j;
-    }
-
-    int k = 1;
-    do {
-        c += k;
-        ++k;
-    } while (k <= 5);
-
-    printf("%d %d %d\n", a, b, c);  // 15 15 15
-    return 0;
-}
-```
-
-`break`退出最近一层循环或`switch`；`continue`跳过本轮循环剩余的语句。在`for`循环中，`continue`之后仍会执行更新表达式。
-
-## 数组
-
-数组连续存放相同类型的元素。长度为`n`的数组下标从0到`n - 1`，访问越界会导致未定义行为。
+**示例：** 从路径中提取文件名，判断扩展名是否为`.c`。查找函数返回的是原字符串中的位置，无需另行分配或释放。
 
 ```c
 #include <stdio.h>
 #include <string.h>
 
 int main(void) {
-    int scores[] = {80, 90, 85};
-    size_t n = sizeof scores / sizeof scores[0];
-    int sum = 0;
-    for (size_t i = 0; i < n; ++i) {
-        sum += scores[i];
+    const char *path = "src/main.c";
+    const char *slash = strrchr(path, '/');
+    const char *name = slash ? slash + 1 : path;
+    const char *ext = strrchr(name, '.');
+    if (ext && strcmp(ext, ".c") == 0) {
+        puts(name);  // main.c
     }
-    printf("%.1f\n", (double)sum / n);  // 85.0
-
-    int matrix[2][3] = {{1, 2, 3}, {4, 5, 6}};
-    printf("%d\n", matrix[1][2]);       // 6，第2行第3列
-
-    char name[8] = "Ada";
-    printf("%zu %zu\n", sizeof name, strlen(name));  // 8 3
     return 0;
 }
 ```
 
-- `int a[5] = {1, 2};`只显式给出前两个元素，剩余元素初始化为0。`int a[5] = {0};`将所有元素置零。
-- `'A'`是字符常量，`"A"`是包含`'A'`和结束符`'\0'`的字符串字面量。
-- `sizeof name`得到整个数组的字节数；`strlen(name)`统计首个`'\0'`之前的字节数，不包含结束符。
-- 字符串内容用`strcmp(a, b) == 0`判断是否相等。`a == b`比较的是指针值。
+**字符串转数字：`<stdlib.h>`**
 
-## 函数
+| 调用 | 参数 | 返回值 |
+| --- | --- | --- |
+| `strtol(s, &end, base)` | `base`为进制，常用10；`end`指向首个未转换的字符 | 转换后的`long` |
+| `strtod(s, &end)` | `s`为待转换字符串，`end`记录停止位置 | 转换后的`double` |
 
-函数原型声明返回类型、函数名和参数类型；函数定义给出具体实现。调用前应让编译器看到声明或定义。
+需要区分合法的0、无效输入和越界时，优先用`strtol`而非`atoi`。下面只接受能完整转换为`long`的十进制整数：
 
 ```c
+#include <errno.h>
 #include <stdio.h>
-
-int sum(const int a[], size_t n);  // 声明
+#include <stdlib.h>
 
 int main(void) {
-    int scores[] = {80, 90, 85};
-    size_t n = sizeof scores / sizeof scores[0];
-    printf("%d\n", sum(scores, n));  // 调用，输出255
-    return 0;
-}
-
-int sum(const int a[], size_t n) {  // 定义
-    int total = 0;
-    for (size_t i = 0; i < n; ++i) {
-        total += a[i];
+    const char *s = "1024";
+    char *end;
+    errno = 0;
+    long n = strtol(s, &end, 10);
+    if (end == s || *end != '\0' || errno == ERANGE) {
+        return 1;  // 没有数字、存在多余字符或结果超出范围
     }
-    return total;
-}
-```
-
-- `return 表达式;`返回结果并结束函数。返回类型为`void`的函数可用`return;`提前结束。
-- 形参中的`const int a[]`会调整为`const int *a`。函数内的`sizeof a`得到的是指针大小，因此数组长度由调用者传入。
-- 普通局部变量每次进入所在代码块时重新创建，未初始化时不能直接读取。`static`局部变量在多次调用之间保留其值。
-
-## 指针与引用
-
-指针保存地址。`&x`取得变量`x`的地址，`int *p = &x;`定义指向`x`的指针，`*p`访问该地址上的整数。
-
-**C没有C++的引用类型，函数参数均按值传递。** 要让函数修改调用者的变量，可以把变量的地址传进去。下面的`a`和`b`是地址的副本，`*a`和`*b`访问的是原来的`x`和`y`。
-
-```c
-#include <stdio.h>
-
-void swap(int *a, int *b) {
-    int temp = *a;
-    *a = *b;
-    *b = temp;
-}
-
-int main(void) {
-    int x = 3, y = 5;
-    swap(&x, &y);
-    printf("%d %d\n", x, y);  // 5 3
+    printf("%ld\n", n);  // 1024
     return 0;
 }
 ```
-
-| 写法                   | 含义                                                                  |
-| ---------------------- | --------------------------------------------------------------------- |
-| `int *p = NULL;`     | 空指针，不指向有效对象，不能解引用                                    |
-| `const int *p = &x;` | 不能通过`p`修改`x`，但可改变`p`的指向                           |
-| `int *const p = &x;` | 不能改变`p`的指向，但可通过`*p`修改`x`                          |
-| `int **pp = &p;`     | 若`p`为`int *`，则`pp`指向指针变量`p`，可通过`*pp`修改`p` |
-
-对数组`int a[3] = {10, 20, 30};`，令`int *p = a;`，则`p + 1`指向第二个元素，`*(p + 1)`与`a[1]`等价。`p + 3`可作为遍历的结束位置，但不能解引用。
-
-## 结构体
-
-`struct`将不同类型的成员组合成一个对象。`typedef`可为结构体类型定义别名。使用`.`访问对象的成员，使用`->`通过指针访问成员。
-
-```c
-#include <stdio.h>
-
-typedef struct {
-    int id;
-    char name[20];
-    double score;
-} Student;
-
-int main(void) {
-    Student s = {.id = 1, .name = "Ada", .score = 85.0};
-    Student *p = &s;
-    p->score += 5.0;  // 等价于 (*p).score += 5.0
-    printf("%d %s %.1f\n", s.id, s.name, s.score);  // 1 Ada 90.0
-    return 0;
-}
-```
-
-同类型的结构体可以直接赋值。`Student copy = s;`会复制包括`name`数组在内的所有成员。如果某个成员是指针，复制的是地址，不会另外复制它指向的数据。
 
 ## 输入输出
 
-**printf与scanf**
+**按输入来源和输出目标选函数：`<stdio.h>`**
 
-`<stdio.h>`中的`printf`按照格式字符串输出值，`scanf`按照格式字符串读取数据并写入指定地址。
+| 场景 | 调用示例 | 返回值与注意事项 |
+| --- | --- | --- |
+| 标准输入 | `scanf("%d", &n)` | 返回成功赋值的项数；匹配失败可返回0，首次转换前输入结束或读取失败返回`EOF` |
+| 标准输出 | `printf("%d\n", n)` | 返回输出字符数，出错返回负值 |
+| 从字符串解析 | `sscanf(line, "%d %d", &x, &y)` | 与`scanf`的返回规则相同，读取两个整数时检查`== 2` |
+| 写入字符数组 | `snprintf(buf, cap, "%s:%d", name, n)` | `cap`包括结束符空间；返回未截断时所需的内容长度，不含结束符，出错返回负值 |
+| 读写单个字符 | `getchar()`、`putchar(ch)` | 成功返回字符值；读取结束或读写失败返回`EOF`。用`int`接收读取结果 |
+| 读取一行 | `fgets(buf, sizeof buf, stdin)` | 最多读入`sizeof buf - 1`字节，保留读到的换行符，成功补`'\0'`并返回`buf`；未读到数据就结束或出错时返回`NULL` |
+| 输出一行 | `puts(s)` | 输出字符串并追加换行，成功返回非负值，出错返回`EOF` |
 
-| 数据类型                | `printf`输出    | `scanf`输入     | 输入参数示例 |
-| ----------------------- | ----------------- | ----------------- | ------------ |
-| `int`                 | `%d`            | `%d`            | `&n`       |
-| `unsigned int`        | `%u`            | `%u`            | `&count`   |
-| `long`、`long long` | `%ld`、`%lld` | `%ld`、`%lld` | `&total`   |
-| `size_t`              | `%zu`           | `%zu`           | `&size`    |
-| `float`               | `%f`            | `%f`            | `&rate`    |
-| `double`              | `%f`            | `%lf`           | `&score`   |
-| `char`                | `%c`            | `%c`            | `&ch`      |
-| `char name[20]`       | `%s`            | `%19s`          | `name`     |
+**格式说明符**
+
+| 变量声明 | `printf`格式 | `scanf`格式 | `scanf`参数 |
+| --- | --- | --- | --- |
+| `int n;` | `%d` | `%d` | `&n` |
+| `unsigned int n;` | `%u` | `%u` | `&n` |
+| `long n;`、`long long n;` | `%ld`、`%lld` | `%ld`、`%lld` | `&n` |
+| `size_t n;` | `%zu` | `%zu` | `&n` |
+| `float x;` | `%f` | `%f` | `&x` |
+| `double x;` | `%f` | `%lf` | `&x` |
+| `long double x;` | `%Lf` | `%Lf` | `&x` |
+| `char ch;` | `%c` | `%c` | `&ch` |
+| `char name[20];` | `%s` | `%19s` | `name` |
+
+- **输出格式**：`%.2f`保留两位小数，`%04d`表示宽度至少为4、不足补零，`%%`输出百分号。
+- **读取单词**：`%19s`遇到空白就停止，最多读取19个字节，给`'\0'`留一个位置。`%c`不跳过空白，`" %c"`会先跳过空白。
+- **读取整行**：`scanf`可能留下换行符，导致紧随其后的`fgets`只读到换行。可以先用`fgets`读一行，再用`sscanf`解析字段。若缓冲区已满且未读到换行，行的剩余部分可能还在输入流中。
+
+**示例：** 读取含空格的姓名，去掉行尾换行符，再拼接问候语。输入`Ada Lovelace`，输出`Hello, Ada Lovelace!`。
 
 ```c
 #include <stdio.h>
+#include <string.h>
 
 int main(void) {
-    char name[20];
-    double score;
-    if (scanf("%19s %lf", name, &score) != 2) {
+    char name[64], msg[80];
+    if (fgets(name, sizeof name, stdin) == NULL) {
         return 1;
     }
-    printf("%s: %.2f\n", name, score);  // 输入Ada 87.5，输出Ada: 87.50
+    name[strcspn(name, "\r\n")] = '\0';
+
+    int n = snprintf(msg, sizeof msg, "Hello, %s!", name);
+    if (n < 0 || (size_t)n >= sizeof msg) {
+        return 1;  // 格式化出错或输出被截断
+    }
+    puts(msg);
     return 0;
 }
 ```
 
-- `printf`成功时返回输出的字符数，失败时返回负值。`%.2f`保留两位小数，`%%`输出一个百分号。
-- `scanf`返回成功匹配并赋值的项数。上例要读两个值，因此检查返回值是否为2。若首次转换前就遇到输入结束或读取错误，则返回`EOF`。
-- `%19s`最多读取19个非空白字符，给结束符`'\0'`留一个字节。读取包含空格的一整行可用`fgets(name, sizeof name, stdin)`，缓冲区足够时也会读入换行符。
-- `%c`不跳过空白字符。若希望忽略前面的空格或换行，可用`scanf(" %c", &ch)`。
+## 文件操作
 
-**putchar与getchar**
+**打开与关闭：`<stdio.h>`**
 
-`getchar()`从标准输入读取一个字符，`putchar(ch)`向标准输出写入一个字符。用`int`接收读取结果，才能区分普通字符和表示输入结束或出错的`EOF`。
+`FILE *fp = fopen("data.txt", "r");`打开文件，失败返回`NULL`。调用`fclose(fp)`关闭已打开的流，成功返回0，失败返回`EOF`。写入错误可能在关闭时才报告。
 
-```c
-#include <stdio.h>
+| 模式 | 允许的操作 | 文件不存在时 | 文件已存在时 |
+| --- | --- | --- | --- |
+| `"r"` | 只读 | 打开失败 | 从开头读取 |
+| `"w"` | 只写 | 创建 | **清空原内容** |
+| `"a"` | 追加 | 创建 | 每次写入文件末尾 |
+| `"r+"` | 读写 | 打开失败 | 保留原内容，从开头开始 |
+| `"w+"` | 读写 | 创建 | **清空原内容** |
+| `"a+"` | 读和追加 | 创建 | 保留原内容，每次写入文件末尾 |
 
-int main(void) {
-    int ch;
-    while ((ch = getchar()) != EOF) {
-        if (putchar(ch) == EOF) {
-            return 1;
-        }
-    }
-    return ferror(stdin) ? 1 : 0;
-}
-```
+二进制模式加`b`，例如`"rb"`或`"wb"`。读写模式下，从写切换到读前先用`fflush`或定位函数；从读切换到写前先定位，除非上次读取已遇到文件末尾。
 
-这个程序会原样输出读入的内容。在Linux终端的空行按`Ctrl+D`可结束输入。
+**按字符、文本或二进制块读写**
 
-## 文件操作（FILE*）
+| 读取 | 写入 | 参数与返回值 |
+| --- | --- | --- |
+| `fgetc(fp)` | `fputc(ch, fp)` | 成功返回字符值；用`int`接收，检查`EOF` |
+| `fgets(buf, cap, fp)` | `fputs(s, fp)` | 读取成功返回`buf`，结束或出错返回`NULL`；写入不自动换行，失败返回`EOF` |
+| `fscanf(fp, "%d", &n)` | `fprintf(fp, "%d\n", n)` | 读取检查成功赋值的项数；写入返回字符数，出错返回负值 |
+| `fread(buf, size, count, fp)` | `fwrite(buf, size, count, fp)` | `size`是每个元素的字节数，`count`是元素个数，返回完整读写的元素个数 |
 
-`FILE *`是指向文件流对象的指针。`fopen(路径, 模式)`成功时返回文件指针，失败时返回`NULL`。操作结束后用`fclose`关闭文件流。
+例如，`fread(buf, 1, sizeof buf, fp)`按字节读取，返回读到的字节数，**不会自动补`'\0'`**。`fwrite(buf, 1, n, fp)`应检查返回值是否等于`n`。
 
-| 模式     | 允许的操作 | 文件不存在时 | 文件已存在时                 |
-| -------- | ---------- | ------------ | ---------------------------- |
-| `"r"`  | 读         | 打开失败     | 从开头读取                   |
-| `"w"`  | 写         | 创建         | 清空原内容                   |
-| `"a"`  | 追加       | 创建         | 每次写入文件末尾             |
-| `"r+"` | 读写       | 打开失败     | 保留原内容                   |
-| `"w+"` | 读写       | 创建         | 清空原内容                   |
-| `"a+"` | 读和追加   | 创建         | 保留原内容，每次写入文件末尾 |
+**定位与状态**
 
-二进制文件在模式中加`b`，例如`"rb"`、`"wb"`。
+| 调用 | 作用及返回值 |
+| --- | --- |
+| `fseek(fp, offset, origin)` | 相对`SEEK_SET`（开头）、`SEEK_CUR`（当前位置）或`SEEK_END`（末尾）定位，成功返回0。文本流宜用偏移0，或用`ftell`保存的位置配合`SEEK_SET` |
+| `ftell(fp)` | 返回当前位置，失败返回`-1L` |
+| `rewind(fp)` | 回到开头并清除错误和结束标志，无返回值 |
+| `fflush(fp)` | 将待输出的数据交给底层环境，成功返回0，失败返回`EOF`。不能用`fflush(stdin)`清理标准输入 |
+| `feof(fp)`、`ferror(fp)` | 分别检查结束标志、错误标志，标志已设置时返回非0 |
+| `clearerr(fp)` | 清除结束和错误标志，不改变文件位置 |
 
-| 常用调用                         | 作用与返回值                                                                                  |
-| -------------------------------- | --------------------------------------------------------------------------------------------- |
-| `fprintf(fp, "%d\n", n)`       | 格式化写入，失败时返回负值                                                                    |
-| `fscanf(fp, "%d", &n)`         | 格式化读取，成功读入一个整数时返回1                                                           |
-| `fgets(buf, sizeof buf, fp)`   | 读入一行或一行的一部分，成功时返回`buf`，未读到数据就到达文件末尾或读取出错时返回`NULL`   |
-| `fputs(str, fp)`               | 写入字符串，不自动追加换行符，失败时返回`EOF`                                               |
-| `fread(buf, size, count, fp)`  | 读取最多`count`个元素，每个`size`字节，返回完整读取的元素个数                             |
-| `fwrite(buf, size, count, fp)` | 写入`count`个元素，每个`size`字节，返回成功写入的元素个数                                 |
-| `fseek(fp, offset, origin)`    | 相对于`SEEK_SET`（开头）、`SEEK_CUR`（当前位置）或`SEEK_END`（末尾）调整位置，成功返回0 |
-| `ftell(fp)`                    | 返回当前文件位置，失败返回`-1L`                                                             |
-| `fclose(fp)`                   | 刷新待写入的数据并关闭文件流，成功返回0，失败返回`EOF`                                      |
-
-下面的程序创建或**清空当前目录的`scores.txt`**，写入两行成绩，再将文件位置移回开头读取：
+**示例：** 用`tmpfile()`创建临时文件，写入两行后从头读取。用读取函数的返回值控制循环，退出后再检查`ferror`，不要用`while (!feof(fp))`预测下一次读取。
 
 ```c
 #include <stdio.h>
 
 int main(void) {
-    FILE *fp = fopen("scores.txt", "w+");
+    FILE *fp = tmpfile();
     if (fp == NULL) {
-        perror("scores.txt");
+        perror("tmpfile");
         return 1;
     }
 
@@ -403,28 +250,29 @@ int main(void) {
 
     char line[64];
     while (fgets(line, sizeof line, fp) != NULL) {
-        fputs(line, stdout);
+        if (fputs(line, stdout) == EOF) {
+            fclose(fp);
+            return 1;
+        }
     }
     int read_failed = ferror(fp);
-    int close_failed = fclose(fp);
+    int close_failed = fclose(fp);  // 关闭后临时文件自动删除
     return (read_failed || close_failed) ? 1 : 0;
 }
 ```
 
-按读取函数的返回值控制循环，不要写`while (!feof(fp))`。读到最后一条记录时，文件结束标志可能尚未设置。读取停止后再用`ferror(fp)`判断是否发生了错误。
-
 ## 内存操作
 
-**malloc、calloc、realloc与free**
+**动态内存分配：`<stdlib.h>`**
 
-这四个函数声明在`<stdlib.h>`中。`malloc`和`realloc`接收**总字节数**，`calloc`分别接收**元素个数和每个元素的字节数**。
+`malloc`和`realloc`接收**总字节数**，`calloc`分别接收**元素个数和每个元素的字节数**。
 
-| 函数原型                                     | 参数说明                                                        | 作用与返回值                                                                                     |
-| -------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `void *malloc(size_t size);`               | `size`：申请的总字节数                                        | 分配连续内存，不初始化内容。成功返回首地址，失败返回`NULL`                                     |
-| `void *calloc(size_t nmemb, size_t size);` | `nmemb`：元素个数；`size`：单个元素的字节数                 | 为数组分配内存，将所有位清零。成功返回首地址，失败返回`NULL`                                   |
-| `void *realloc(void *ptr, size_t size);`   | `ptr`：原内存块的首地址或`NULL`；`size`：调整后的总字节数 | 调整内存块大小，成功返回新地址，可能与原地址相同。申请非零大小失败时返回`NULL`，原内存块仍有效 |
-| `void free(void *ptr);`                    | `ptr`：尚未释放的动态内存块首地址或`NULL`                   | 释放内存，无返回值。`free(NULL)`不执行任何操作                                                 |
+| 函数原型 | 参数说明 | 作用与返回值 |
+| --- | --- | --- |
+| `void *malloc(size_t size);` | `size`：申请的总字节数 | 分配连续内存，不初始化内容。成功返回首地址，失败返回`NULL` |
+| `void *calloc(size_t nmemb, size_t size);` | `nmemb`：元素个数；`size`：单个元素的字节数 | 为数组分配内存，将所有位清零。成功返回首地址，失败返回`NULL` |
+| `void *realloc(void *ptr, size_t size);` | `ptr`：原内存块的首地址或`NULL`；`size`：调整后的总字节数 | 调整内存块大小，成功返回新地址，可能与原地址相同。申请非零大小失败时返回`NULL`，原内存块仍有效 |
+| `void free(void *ptr);` | `ptr`：尚未释放的动态内存块首地址或`NULL` | 释放内存，无返回值。`free(NULL)`不执行任何操作 |
 
 **分配与扩容**
 
@@ -471,16 +319,16 @@ int main(void) {
 }
 ```
 
-**memset、memcpy、memmove与memcmp**
+**按字节操作内存：`<string.h>`**
 
-这四个函数声明在`<string.h>`中，操作的是已有的内存，长度`n`的单位都是**字节**。它们不会在遇到`'\0'`时提前停止。
+下列函数操作已有的内存，长度`n`的单位是**字节**，遇到`'\0'`不会提前停止。复制`count`个数组元素时传入`count * sizeof a[0]`，并保证源和目标范围都有效。
 
-| 函数原型                                                                   | 参数说明                                            | 作用与返回值                                                                 |
-| -------------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `void *memset(void *s, int c, size_t n);`                                | `s`：目标起点；`c`：填充值；`n`：字节数       | 将`c`转换为`unsigned char`后逐字节填充，返回`s`                        |
-| `void *memcpy(void *restrict dest, const void *restrict src, size_t n);` | `dest`：目标起点；`src`：源起点；`n`：字节数  | 从`src`复制到`dest`，两段区域不能重叠，返回`dest`                      |
-| `void *memmove(void *dest, const void *src, size_t n);`                  | `dest`：目标起点；`src`：源起点；`n`：字节数  | 从`src`复制到`dest`，允许两段区域重叠，返回`dest`                      |
-| `int memcmp(const void *s1, const void *s2, size_t n);`                  | `s1`、`s2`：两段内存的起点；`n`：比较的字节数 | 按`unsigned char`逐字节比较。相同返回0，否则由首个不同字节决定结果为负或正 |
+| 函数原型 | 参数说明 | 作用与返回值 |
+| --- | --- | --- |
+| `void *memset(void *s, int c, size_t n);` | `s`：目标起点；`c`：填充值；`n`：字节数 | 将`c`转换为`unsigned char`后逐字节填充，返回`s` |
+| `void *memcpy(void *restrict dest, const void *restrict src, size_t n);` | `dest`：目标起点；`src`：源起点；`n`：字节数 | 从`src`复制到`dest`，两段区域不能重叠，返回`dest` |
+| `void *memmove(void *dest, const void *src, size_t n);` | `dest`：目标起点；`src`：源起点；`n`：字节数 | 从`src`复制到`dest`，允许两段区域重叠，返回`dest` |
+| `int memcmp(const void *s1, const void *s2, size_t n);` | `s1`、`s2`：两段内存的起点；`n`：比较的字节数 | 按`unsigned char`逐字节比较。相同返回0，否则由首个不同字节决定结果为负或正 |
 
 **示例：** 在`"ABC"`前插入`'X'`。右移时源和目标属于同一数组且范围重叠，需要用`memmove`，并将结束符一起移动。
 
