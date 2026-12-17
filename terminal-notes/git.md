@@ -61,7 +61,31 @@ git clone <仓库地址> <目录名>
 git clone -b <分支名> <仓库地址>
 ```
 
-### 2.3 查看仓库状态
+### 2.3 克隆包含子模块的仓库
+
+首次克隆时，使用 `--recurse-submodules` 一并下载子模块及其嵌套子模块。`--recursive` 是它的别名。
+
+```bash
+# 克隆主仓库并递归初始化子模块
+git clone --recurse-submodules <仓库地址>
+
+# 克隆主仓库的指定分支并递归初始化子模块
+git clone -b <分支名> --recurse-submodules <仓库地址>
+```
+
+如果已经用普通的 `git clone` 克隆了仓库，但子模块目录为空，进入主仓库根目录执行以下命令，无需重新克隆。
+
+```bash
+# 初始化并递归更新子模块
+git submodule update --init --recursive
+
+# 查看各级子模块的提交和路径
+git submodule status --recursive
+```
+
+主仓库记录了每个子模块要使用的具体提交。执行 `git pull` 或切换分支后，可再次运行 `git submodule update --init --recursive`，让子模块与主仓库记录的版本一致。这个版本可能早于子模块远端分支的最新提交。
+
+### 2.4 查看仓库状态
 
 ```bash
 git status
@@ -625,6 +649,9 @@ git push
 |---|---|
 | `git init` | 初始化仓库 |
 | `git clone` | 克隆仓库 |
+| `git clone --recurse-submodules` | 克隆仓库及所有嵌套子模块 |
+| `git submodule update --init --recursive` | 初始化并递归更新子模块到主仓库记录的版本 |
+| `git submodule status --recursive` | 查看各级子模块的提交和路径 |
 | `git status` | 查看仓库状态 |
 | `git add .` | 添加修改到暂存区 |
 | `git commit -m` | 提交修改 |
