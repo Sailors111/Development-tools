@@ -1,4 +1,4 @@
-# GEMINI.md
+# Google Antigravity
 
 以在Antigravity IDE中打开`my-project/`为例。普通代码仓库可以直接作为工作区使用。需要让助手长期遵循项目约定时，在仓库根目录增加一份`GEMINI.md`即可。规则较多或有可复用的操作时，再按需建立`.agents/`。[项目规则](https://antigravity.google/docs/rules/)
 

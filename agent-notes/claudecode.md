@@ -1,4 +1,4 @@
-# CLAUDE.md
+# Anthropic Claude Code
 
 在VS Code中打开已有仓库后，可以沿用项目原有的源码和测试目录。想让Claude Code记住这个项目的构建命令和开发约定时，最简单的做法是在根目录加一份`CLAUDE.md`。项目也可以把同一份指令放在`.claude/CLAUDE.md`。[官方项目指令说明](https://code.claude.com/docs/en/memory)
 
