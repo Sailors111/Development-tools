@@ -1,6 +1,6 @@
 # Development-tools
 
-本项目是本人的开发工具笔记。`terminal-notes/`收录日常使用的命令和示例，`coding-notes/`收录编程语言核心概念、读码要点、避坑与排障笔记，`agent-notes/`收录常用的AI Agent笔记与常用skills。
+本项目是本人的开发工具笔记。`terminal-notes/`收录日常使用的命令和示例，`coding-notes/`收录编程语言核心概念、读码要点、避坑与排障笔记，`agent-notes/`收录常用AI Agent工具的产品对比、项目目录配置与官方文档导航。
 
 ## 终端命令速查
 
@@ -20,8 +20,8 @@
 
 ## AI Agent笔记
 
-这部分记录各AI Agent工具的配置、实际工作流程和可复用的skills示例。
-
-- [OpenAI Codex](agent-notes/AGENTS.md)
-- [Anthropic Claude Code](agent-notes/CLAUDE.md)
-- [Google Antigravity](agent-notes/GEMINI.md)
+| 手册                                               | 可以查什么                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------- |
+| [OpenAI Codex](agent-notes/codex.md)               | Codex与ChatGPT各端区别、项目与用户目录对照及官方文档导航。      |
+| [Anthropic Claude Code](agent-notes/claudecode.md) | Claude Code与Claude各端区别、项目与用户目录对照及官方文档导航。 |
+| [Google Antigravity](agent-notes/antigravity.md)   | Antigravity各端产品区别、项目与用户目录对照及官方文档导航。     |
