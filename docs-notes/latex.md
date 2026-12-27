@@ -31,7 +31,7 @@ LaTeX 将数学排版严格划分为**行内数学模式（Inline Math）**与**
 
 | 模式 | Markdown / 经典写法 | 现代 LaTeX 推荐写法 | 特点说明 |
 |---|---|---|---|
-| 行内公式 | `$ E = mc^2 $`（Markdown 内侧别留空格） | `\( E = mc^2 \)` | 随正文混排，不换行、不编号 |
+| 行内公式 | `$E = mc^2$`（Markdown 内侧不留空格，外侧留空格） | `\( E = mc^2 \)` | 随正文混排，不换行、不编号 |
 | 无编号行间公式 | `$$ ... $$` | `\[ ... \]` | 独立居中；完整 LaTeX 文档中**避免用 `$$...$$`**（间距不规范且不兼容部分宏包），改用 `\[...\]` |
 | 自动编号行间公式 | （依赖宏包或 `\tag`） | `\begin{equation} ... \end{equation}` | 独立居中并自动生成右对齐序号，可用 `\label` / `\eqref` 引用 |
 
@@ -40,9 +40,9 @@ LaTeX 将数学排版严格划分为**行内数学模式（Inline Math）**与**
 在 LaTeX 数学模式中，绝大多数命令和上下标符号默认**只作用于紧跟其后的单个字符（或单个命令）**；只要操作对象包含多个字符，就必须用**花括号 `{}`** 将其打包成一个分组：
 
 - **上标 `^` 与下标 `_`**：
-  - 写 `x^10` 会得到 $x^10$（`1` 在上标，`0` 掉回基线），正确写法必须是 `x^{10}` → $x^{10}$。
-  - 同时有上下标时顺序无关：`a_i^2` 与 `a^2_i` 效果一致（$a_i^2$）。
-  - **多层嵌套**：`e^{x^2}`、`$a_{i_1, i_2}$`。若要连续对同一变量写双重上标（如 `(x^2)^3` 或 $x^{y^z}$），必须加括号，直接写 `x^y^z` 会触发 `Double superscript` 报错。
+  - 写 `x^10` 会得到 $x^10$ （`1` 在上标，`0` 掉回基线），正确写法必须是 `x^{10}` → $x^{10}$ 。
+  - 同时有上下标时顺序无关：`a_i^2` 与 `a^2_i` 效果一致，渲染为 $a_ i^2$ 。
+  - **多层嵌套**：`e^{x^2}`、`a_{i_1, i_2}`。若要连续对同一变量写双重上标（如 `(x^2)^3` 或 $x^{y^z}$ ），必须加括号，直接写 `x^y^z` 会触发 `Double superscript` 报错。
   - **前置上下标**（如化学同位素、组合数）：使用空分组 `{}` 占位，例如 `{}_n C_k` 或 `amsmath` 的 `\prescript{14}{6}{\mathrm{C}}`。
 
 ```latex
@@ -85,7 +85,7 @@ $$
 | 求和与连乘 | `\sum`, `\prod`, `\coprod` | 行间默认上下限在正上方/正下方；行内默认在右侧 |
 | 积分 | `\int`, `\iint`, `\iiint`, `\oint` | 积分微元 `dx` 推荐加微间距与正体 `\,\mathrm{d}x` |
 | 集合大运算 | `\bigcup`, `\bigcap`, `\bigoplus` | 支持上下标索引族 |
-| 极限与最值 | `\lim`, `\limsup`, `\inf`, `\sup`, `\max`, `\min`, `\arg\max` | 必须加反斜杠写成**正体算子**，切勿直接写 `lim`（会被排成斜体 $l \cdot i \cdot m$） |
+| 极限与最值 | `\lim`, `\limsup`, `\inf`, `\sup`, `\max`, `\min`, `\arg\max` | 必须加反斜杠写成**正体算子**，切勿直接写 `lim`（会被排成斜体 $l \cdot i \cdot m$ ） |
 
 - **手动切换上下限位置**：在行内想把上下限强制摆到正上下方，紧跟算子加 `\limits`（如 `\sum\limits_{i=1}^{n}`）；相反，行间想强制摆到右侧则加 `\nolimits`。
 - **常用标准函数名**：`\sin`、`\cos`、`\tan`、`\log`、`\ln`、`\exp`、`\det`、`\gcd`、`\Pr` 均内置为正体；遇到标准库未内置的函数名（如 `ReLU`、`Var`、`softmax`），在单次使用时写 `\operatorname{ReLU}(x)`，在完整 LaTeX 导言区可用 `\DeclareMathOperator{\Var}{Var}` 永久注册。
@@ -108,7 +108,7 @@ $$
 
 #### 2.1 高频希腊字母速查
 
-首字母小写对应小写希腊字母，首字母大写对应大写希腊字母（与拉丁字母外观完全相同的大写如 $A, B, E$ 无单独命令）。部分字母有工程与物理偏好的变体（`var` 前缀），如 `\varepsilon`（$\varepsilon$）比 `\epsilon`（$\epsilon$）更常用，`\varphi`（$\varphi$）比 `\phi`（$\phi$）更常用。
+首字母小写对应小写希腊字母，首字母大写对应大写希腊字母（与拉丁字母外观完全相同的大写如 $A, B, E$ 无单独命令）。部分字母有工程与物理偏好的变体（`var` 前缀），如 `\varepsilon` （ $\varepsilon$ ）比 `\epsilon` （ $\epsilon$ ）更常用，`\varphi` （ $\varphi$ ）比 `\phi` （ $\phi$ ）更常用。
 
 | 源码 | 渲染 | 源码 | 渲染 | 源码 | 渲染 | 源码 | 渲染 |
 |---|---|---|---|---|---|---|---|
@@ -122,28 +122,28 @@ $$
 
 | 分类 | 常用命令与渲染效果 |
 |---|---|
-| **二元运算** | `\pm` ($\pm$), `\mp` ($\mp$), `\times` ($\times$), `\div` ($\div$), `\cdot` ($\cdot$), `\circ` ($\circ$), `\oplus` ($\oplus$), `\otimes` ($\otimes$), `\ast` ($\ast$) |
-| **大小与等价关系** | `\le` ($\le$), `\ge` ($\ge$), `\ne` ($\ne$), `\approx` ($\approx$), `\equiv` ($\equiv$), `\sim` ($\sim$), `\simeq` ($\simeq$), `\propto` ($\propto$), `\ll` ($\ll$), `\gg` ($\gg$) |
-| **集合运算** | `\in` ($\in$), `\notin` ($\notin$), `\subset` ($\subset$), `\subseteq` ($\subseteq$), `\cup` ($\cup$), `\cap` ($\cap$), `\setminus` ($\setminus$), `\emptyset` ($\emptyset$), `\varnothing` ($\varnothing$) |
-| **逻辑与量词** | `\forall` ($\forall$), `\exists` ($\exists$), `\neg` ($\neg$), `\land` ($\land$), `\lor` ($\lor$), `\implies` ($\implies$), `\iff` ($\iff$), `\therefore` ($\therefore$), `\because` ($\because$) |
-| **箭头** | `\to` / `\rightarrow` ($\to$), `\leftarrow` ($\leftarrow$), `\leftrightarrow` ($\leftrightarrow$), `\Rightarrow` ($\Rightarrow$), `\Leftarrow` ($\Leftarrow$), `\Leftrightarrow` ($\Leftrightarrow$), `\mapsto` ($\mapsto$) |
-| **微积分与其他** | `\infty` ($\infty$), `\partial` ($\partial$), `\nabla` ($\nabla$), `\angle` ($\angle$), `\perp` ($\perp$), `\parallel` ($\parallel$), `\choose` / `\binom{n}{k}` ($\binom{n}{k}$) |
+| **二元运算** | `\pm` ( $\pm$ ), `\mp` ( $\mp$ ), `\times` ( $\times$ ), `\div` ( $\div$ ), `\cdot` ( $\cdot$ ), `\circ` ( $\circ$ ), `\oplus` ( $\oplus$ ), `\otimes` ( $\otimes$ ), `\ast` ( $\ast$ ) |
+| **大小与等价关系** | `\le` ( $\le$ ), `\ge` ( $\ge$ ), `\ne` ( $\ne$ ), `\approx` ( $\approx$ ), `\equiv` ( $\equiv$ ), `\sim` ( $\sim$ ), `\simeq` ( $\simeq$ ), `\propto` ( $\propto$ ), `\ll` ( $\ll$ ), `\gg` ( $\gg$ ) |
+| **集合运算** | `\in` ( $\in$ ), `\notin` ( $\notin$ ), `\subset` ( $\subset$ ), `\subseteq` ( $\subseteq$ ), `\cup` ( $\cup$ ), `\cap` ( $\cap$ ), `\setminus` ( $\setminus$ ), `\emptyset` ( $\emptyset$ ), `\varnothing` ( $\varnothing$ ) |
+| **逻辑与量词** | `\forall` ( $\forall$ ), `\exists` ( $\exists$ ), `\neg` ( $\neg$ ), `\land` ( $\land$ ), `\lor` ( $\lor$ ), `\implies` ( $\implies$ ), `\iff` ( $\iff$ ), `\therefore` ( $\therefore$ ), `\because` ( $\because$ ) |
+| **箭头** | `\to` / `\rightarrow` ( $\to$ ), `\leftarrow` ( $\leftarrow$ ), `\leftrightarrow` ( $\leftrightarrow$ ), `\Rightarrow` ( $\Rightarrow$ ), `\Leftarrow` ( $\Leftarrow$ ), `\Leftrightarrow` ( $\Leftrightarrow$ ), `\mapsto` ( $\mapsto$ ) |
+| **微积分与其他** | `\infty` ( $\infty$ ), `\partial` ( $\partial$ ), `\nabla` ( $\nabla$ ), `\angle` ( $\angle$ ), `\perp` ( $\perp$ ), `\parallel` ( $\parallel$ ), `\binom{n}{k}` ( $\binom{n}{k}$ ) |
 
-> **否定关系万能前缀**：在几乎任何关系符号前加 `\not` 可画斜杠取反（如 `\not\equiv` → $\not\equiv$）；对已有专用命令的优先用专用命令（`\ne`、`\notin`、`\nleq`），视觉更居中。
+> **否定关系万能前缀**：在几乎任何关系符号前加 `\not` 可画斜杠取反（如 `\not\equiv` → $\not\equiv$ ）；对已有专用命令的优先用专用命令（`\ne`、`\notin`、`\nleq`），视觉更居中。
 
 #### 2.3 数学字体与文本正体规则
 
-数学模式下**所有裸写的英文字母默认都是数学斜体，且会吞掉全部空格**（因此直接写 `max value` 会变成 $maxvalue$）。正确区分数学字体是把公式排得像教科书的关键：
+数学模式下**所有裸写的英文字母默认都是数学斜体，且会吞掉全部空格**（因此直接写 `max value` 会变成 $maxvalue$ ）。正确区分数学字体是把公式排得像教科书的关键：
 
 | 命令 | 渲染示例 | 典型用途与注意点 |
 |---|---|---|
 | 默认斜体 | $x, y, f(t)$ | 标量变量、函数名 |
-| `\mathrm{...}` | $\mathrm{d}x, \mathrm{m/s}, x_{\mathrm{max}}$ | 微分算子 `d`、自然常数 $\mathrm{e}$、物理单位、**说明性英文下标**（忽略内部空格） |
+| `\mathrm{...}` | $\mathrm{d}x, \mathrm{m/s}, x_ {\mathrm{max}}$ | 微分算子 `d`、自然常数 $\mathrm{e}$ 、物理单位、**说明性英文下标**（忽略内部空格） |
 | `\text{...}` | $\text{当 } x > 0 \text{ 时}$ | 在公式里插入**自然语言短语、中文或带空格文本**（依赖 `amsmath`，会按当前上下文自动缩放字号） |
 | `\mathbf{...}` | $\mathbf{A}, \mathbf{x}$ | 正体加粗：拉丁字母向量与矩阵（**对希腊字母无效**） |
 | `\boldsymbol{...}` / `\bm{...}` | $\boldsymbol{\theta}, \boldsymbol{\Sigma}$ | 斜体加粗：**对希腊字母与符号同样有效**（完整 LaTeX 推荐 `\usepackage{bm}` 后用 `\bm{}`，Markdown 通用 `\boldsymbol{}`） |
 | `\mathbb{...}` | $\mathbb{R}, \mathbb{N}, \mathbb{Z}, \mathbb{C}, \mathbb{E}$ | 黑板粗体（需 `amssymb`）：数域集合与数学期望 |
-| `\mathcal{...}` | $\mathcal{L}, \mathcal{O}, \mathcal{F}, \mathcal{N}$ | 花体（仅大写）：损失函数、复杂度 $\mathcal{O}(n\log n)$、傅里叶变换、正态分布 |
+| `\mathcal{...}` | $\mathcal{L}, \mathcal{O}, \mathcal{F}, \mathcal{N}$ | 花体（仅大写）：损失函数、复杂度 $\mathcal{O}(n\log n)$ 、傅里叶变换、正态分布 |
 | `\mathfrak{...}` | $\mathfrak{g}, \mathfrak{R}$ | 哥特体（需 `amssymb`）：李代数、实部/虚部 |
 
 ```latex
@@ -161,12 +161,12 @@ $$
 #### 2.4 重音修饰、上下括号与省略号
 
 - **单字符 vs 宽范围修饰**：
-  - 单字符：`\hat{x}` ($\hat{x}$)、`\bar{x}` ($\bar{x}$)、`\tilde{x}` ($\tilde{x}$)、`\vec{v}` ($\vec{v}$)、`\dot{x}` ($\dot{x}$)、`\ddot{x}` ($\ddot{x}$)。
-  - 多字符宽修饰：`\widehat{AB}` ($\widehat{AB}$)、`\overline{A \cup B}` ($\overline{A \cup B}$)、`\underline{x + y}` ($\underline{x + y}$)、`\overrightarrow{AB}` ($\overrightarrow{AB}$)。
+  - 单字符：`\hat{x}` ( $\hat{x}$ )、`\bar{x}` ( $\bar{x}$ )、`\tilde{x}` ( $\tilde{x}$ )、`\vec{v}` ( $\vec{v}$ )、`\dot{x}` ( $\dot{x}$ )、`\ddot{x}` ( $\ddot{x}$ )。
+  - 多字符宽修饰：`\widehat{AB}` ( $\widehat{AB}$ )、`\overline{A \cup B}` ( $\overline{A \cup B}$ )、`\underline{x + y}` ( $\underline{x + y}$ )、`\overrightarrow{AB}` ( $\overrightarrow{AB}$ )。
 - **上下花括号标注**：`\underbrace{表达式}_{下方说明}` 与 `\overbrace{表达式}^{上方说明}`，适合给复杂推导的某一项加语义批注。
 - **四类省略号**（不要直接敲三个英文句号 `...`）：
-  - `\ldots`（$\ldots$，底线省略号，用于逗号分隔序列 $a_1, a_2, \ldots, a_n$）
-  - `\cdots`（$\cdots$，居中省略号，用于运算符之间 $a_1 + a_2 + \cdots + a_n$）
+  - `\ldots` （ $\ldots$ ，底线省略号，用于逗号分隔序列 $a_ 1, a_ 2, \ldots, a_ n$ ）
+  - `\cdots` （ $\cdots$ ，居中省略号，用于运算符之间 $a_ 1 + a_ 2 + \cdots + a_ n$ ）
   - `\vdots`（竖直省略号）与 `\ddots`（主对角线省略号，用于矩阵）
   - 加载 `amsmath` 后也可以直接写 `\dots`，它会根据前后符号智能选择底线还是居中。
 
@@ -186,7 +186,7 @@ $$
 
 #### 3.1 定界符自动伸缩与手动控高
 
-直接写 `(\frac{a}{b})` 时括号不会变高（$(\frac{a}{b})$），显得很局促。解决方法有两种：
+直接写 `(\frac{a}{b})` 时括号不会变高，渲染为 $(\frac{a}{b})$ ，显得很局促。解决方法有两种：
 
 1. **成对自动伸缩 `\left` 与 `\right`**：
    - 在左右定界符前分别加上 `\left` 和 `\right`，括号会自动包住内部最高内容。
@@ -363,10 +363,10 @@ $$
 
 | 命令 | 宽度 | 典型用途 |
 |---|---|---|
-| `\!` | $-\frac{3}{18}\text{em}$（负微间距） | 拉近过宽的字符对（如双重积分、斜体后接上标） |
-| `\,` | $+\frac{3}{18}\text{em}$（细间距） | 积分微元前 `\int f(x)\,\mathrm{d}x`、多变量乘法微隔 |
-| `\:` | $+\frac{4}{18}\text{em}$（中等间距） | 中等微调 |
-| `\;` | $+\frac{5}{18}\text{em}$（粗间距） | 关系符附近微调 |
+| `\!` | $-\frac{3}{18}\text{em}$ （负微间距） | 拉近过宽的字符对（如双重积分、斜体后接上标） |
+| `\,` | $+\frac{3}{18}\text{em}$ （细间距） | 积分微元前 `\int f(x)\,\mathrm{d}x`、多变量乘法微隔 |
+| `\:` | $+\frac{4}{18}\text{em}$ （中等间距） | 中等微调 |
+| `\;` | $+\frac{5}{18}\text{em}$ （粗间距） | 关系符附近微调 |
 | `\quad` / `\qquad` | $1\text{em}$ / $2\text{em}$ | 同行并列两条公式之间、公式与条件说明之间 |
 
 #### 4.4 Markdown（MathJax / KaTeX）与标准 LaTeX 的常见差异
@@ -374,6 +374,10 @@ $$
 1. **顶级数学环境**：在标准 LaTeX 中 `\begin{align}...\end{align}` 直接写在正文里，不能再套 `$$...$$`；而在多数 Markdown 渲染器（尤其是 KaTeX）中，必须把 `\begin{aligned}...\end{aligned}` 放在 `$$...$$` 内部。
 2. **自定义宏包命令**：标准 LaTeX 通过 `\usepackage{bm}` 使用 `\bm{x}`、通过 `physics` 宏包用 `\dv{y}{x}`；Markdown 渲染器一般未加载这些第三方宏包，写跨平台笔记时优先使用通用核心命令（如 `\boldsymbol{x}`、`\frac{\mathrm{d}y}{\mathrm{d}x}`）。
 3. **行间环境内换行**：某些旧 Markdown 解析器会把双反斜杠 `\\` 误转义成单反斜杠 `\`，若遇到矩阵或 `aligned` 不换行，可检查渲染器版本或使用标准 `$$` 独占行写法。
+4. **GitHub 与 VS Code 双端行内公式兼容规范**：
+   - GitHub 的 `$...$` 解析对边界较严，**外侧务必留普通英文空格、内侧绝不留空格**（例如写 `（ $\varepsilon$ ）` 而不是 `（$\varepsilon$）`）；
+   - 同一行内公式含多个 `_` 或 `_{` 时，在 `_` 后加一个空格（如 `$a_ 1, a_ 2, \ldots, a_ n$`、`$x_ {\mathrm{max}}$`）可绕开 GitHub 的 Markdown 斜体误判，且在 VS Code（KaTeX）中同样正常渲染（切勿用 `\_` 替代，KaTeX 会将其渲染为字面下划线）；
+   - GitHub 虽然还支持防冲突的 `` $`...`$ `` 语法，但 VS Code 内置预览暂不原生支持，需要双端阅读的笔记应坚持标准 `$...$` 与独占行 `$$...$$`。
 
 ---
 
