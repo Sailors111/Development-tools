@@ -139,7 +139,7 @@ $$
 |---|---|---|
 | 默认斜体 | $x, y, f(t)$ | 标量变量、函数名 |
 | `\mathrm{...}` | $\mathrm{d}x, \mathrm{m/s}, x_ {\mathrm{max}}$ | 微分算子 `d`、自然常数 $\mathrm{e}$ 、物理单位、**说明性英文下标**（忽略内部空格） |
-| `\text{...}` | $\text{当 } x > 0 \text{ 时}$ | 在公式里插入**自然语言短语、中文或带空格文本**（依赖 `amsmath`，会按当前上下文自动缩放字号） |
+| `\text{...}` | $\text{当 } x \gt 0 \text{ 时}$ | 在公式里插入**自然语言短语、中文或带空格文本**（依赖 `amsmath`，会按当前上下文自动缩放字号） |
 | `\mathbf{...}` | $\mathbf{A}, \mathbf{x}$ | 正体加粗：拉丁字母向量与矩阵（**对希腊字母无效**） |
 | `\boldsymbol{...}` / `\bm{...}` | $\boldsymbol{\theta}, \boldsymbol{\Sigma}$ | 斜体加粗：**对希腊字母与符号同样有效**（完整 LaTeX 推荐 `\usepackage{bm}` 后用 `\bm{}`，Markdown 通用 `\boldsymbol{}`） |
 | `\mathbb{...}` | $\mathbb{R}, \mathbb{N}, \mathbb{Z}, \mathbb{C}, \mathbb{E}$ | 黑板粗体（需 `amssymb`）：数域集合与数学期望 |
@@ -292,15 +292,17 @@ $$
 ```
 
 $$
-\operatorname{ReLU}(x) =
+\mathrm{ReLU}(x) =
 \begin{cases}
-    x, & \text{若 } x > 0, \\
-    0, & \text{若 } x \le 0.
+  x, & \text{若 } x \gt 0, \\
+  0, & \text{若 } x \le 0.
 \end{cases}
-\qquad
+$$
+
+$$
 \begin{cases}
-    2x + y = 5, \\
-    x - 3y = -1.
+  2x + y = 5, \\
+  x - 3y = -1.
 \end{cases}
 $$
 
@@ -377,7 +379,8 @@ $$
 4. **GitHub 与 VS Code 双端行内公式兼容规范**：
    - GitHub 的 `$...$` 解析对边界较严，**外侧务必留普通英文空格、内侧绝不留空格**（例如写 `（ $\varepsilon$ ）` 而不是 `（$\varepsilon$）`）；
    - 同一行内公式含多个 `_` 或 `_{` 时，在 `_` 后加一个空格（如 `$a_ 1, a_ 2, \ldots, a_ n$`、`$x_ {\mathrm{max}}$`）可绕开 GitHub 的 Markdown 斜体误判，且在 VS Code（KaTeX）中同样正常渲染（切勿用 `\_` 替代，KaTeX 会将其渲染为字面下划线）；
-   - GitHub 虽然还支持防冲突的 `` $`...`$ `` 语法，但 VS Code 内置预览暂不原生支持，需要双端阅读的笔记应坚持标准 `$...$` 与独占行 `$$...$$`。
+   - 在 GitHub 的 `$...$` 或 `$$...$$` 中，裸写的 `<` / `>`（尤其与 `&` 同行出现在 `cases` 环境中时）容易与 HTML 解析冲突，Markdown 预览中建议改用 `\lt` / `\gt`（MathJax 与 KaTeX 均原生支持）；
+   - GitHub 虽然还支持防冲突的 `` $`...`$ `` 与 ```` ```math ```` 语法，但 VS Code 内置预览暂不原生支持，需要双端阅读的笔记应坚持标准 `$...$` 与独占行 `$$...$$`。
 
 ---
 
