@@ -1,6 +1,6 @@
 # Verilog与SystemVerilog语法知识笔记
 
-> 本文系统整理 Verilog 与 SystemVerilog 核心语法知识，分为两大部分：第一部分围绕 Verilog-2001 讲解硬件描述思维、组合/时序可综合建模、模块组织与基础 Testbench 仿真；第二部分围绕 SystemVerilog（IEEE 1800）讲解现代可综合 RTL 增强语法，以及面向对象、并发同步、随机化、覆盖率、断言与 DPI-C 等验证特性。各章节均采用“核心知识讲解 + 代码样例”的方式编写，便于系统学习与查阅。
+> 本文系统整理 Verilog 与 SystemVerilog 核心语法知识，分为两大部分及工程参考附录：第一部分围绕 Verilog-2001 讲解硬件描述思维、组合/时序可综合建模、模块组织与基础 Testbench 仿真；第二部分围绕 SystemVerilog（IEEE 1800）讲解现代可综合 RTL 增强语法，以及面向对象、并发同步、随机化、覆盖率、断言与 DPI-C 等验证特性；附录A与附录B收录工程开发中高频手写的 Verilog-2001 常用组合与时序逻辑模块。各章节均采用“核心知识讲解 + 代码样例”的方式编写，便于系统学习与查阅。
 
 ## 目录
 
@@ -16,6 +16,22 @@
   - [8. SV面向对象编程](#8-sv面向对象编程)
   - [9. SV并发进程、同步通信与时序控制](#9-sv并发进程同步通信与时序控制)
   - [10. SV随机化、功能覆盖率、断言与DPI-C](#10-sv随机化功能覆盖率断言与dpi-c)
+- [附录A：常用组合逻辑模块](#附录a常用组合逻辑模块)
+  - [A.1 参数化MUX与独热MUX](#a1-参数化mux与独热mux)
+  - [A.2 二进制与独热码互转](#a2-二进制与独热码互转)
+  - [A.3 参数化优先编码器与前导零检测](#a3-参数化优先编码器与前导零检测)
+  - [A.4 固定优先级仲裁器](#a4-固定优先级仲裁器)
+  - [A.5 二进制码与格雷码互转](#a5-二进制码与格雷码互转)
+  - [A.6 常用数据位操作原语（位反转与饱和截断）](#a6-常用数据位操作原语位反转与饱和截断)
+- [附录B：常用时序逻辑模块](#附录b常用时序逻辑模块)
+  - [B.1 异步复位同步释放复位桥](#b1-异步复位同步释放复位桥)
+  - [B.2 边沿检测器与参数化打拍延迟链](#b2-边沿检测器与参数化打拍延迟链)
+  - [B.3 跨时钟域单比特同步器与脉冲同步器](#b3-跨时钟域单比特同步器与脉冲同步器)
+  - [B.4 轮询仲裁器](#b4-轮询仲裁器)
+  - [B.5 Valid-Ready握手流水级（Skid Buffer）](#b5-valid-ready握手流水级skid-buffer)
+  - [B.6 整数时钟分频器与使能脉冲发生器](#b6-整数时钟分频器与使能脉冲发生器)
+  - [B.7 同步FIFO](#b7-同步fifo)
+  - [B.8 异步FIFO](#b8-异步fifo)
 
 ---
 
@@ -477,7 +493,7 @@ endmodule
 
 - **参数覆盖 `#(...)`**：在例化子模块时通过 `#(.PARAM_NAME(VALUE))` 定制该实例的位宽、深度或特性开关。
 - **端口连接规范**：**始终使用按名称连接（`.端口名(外部信号)`）**，严禁按位置顺序连接，避免子模块增删端口后悄无声息地接错线。未使用的输出端口可显式悬空 `.unused_out()` 表明是有意为之。
-- **位宽自动推导 `$clog2(N)`**：可综合系统函数，计算 $\lceil \log_2 N \rceil$，常用于根据存储深度自动算出地址位宽（注意当 `N == 1` 时 `$clog2(1) == 0`，极端边界需做 `DEPTH > 1 ? $clog2(DEPTH) : 1` 保护）。
+- **位宽自动推导 `$clog2(N)`**：可综合系统函数，计算 $\lceil \log_2 N \rceil$ ，常用于根据存储深度自动算出地址位宽（注意当 `N == 1` 时 `$clog2(1) == 0`，极端边界需做 `DEPTH > 1 ? $clog2(DEPTH) : 1` 保护）。
 
 ```verilog
 module counter #(
@@ -1416,4 +1432,817 @@ endmodule
 int c_ref_add(int a, int b) {
     return a + b;
 }
+```
+
+---
+
+## 附录A：常用组合逻辑模块
+
+> 附录A与附录B收录工程开发中高频手写、可参数化复用的Verilog-2001可综合模块。日常RTL设计中，基础加减法（`+`/`-`）、数值比较（`>`/`==`/`<`）、常规移位（`<<`/`>>`/`>>>`）与奇偶校验（`^data`）应直接采用行为级运算符交由综合器自动映射；基础4选1 MUX、简单译码/优先编码、D触发器、三段式FSM与同步双口RAM模板见正文第2~4章。
+
+### A.1 参数化MUX与独热MUX
+
+**基本原理**
+
+- **参数化N选1多路选择器** 将 $N$ 路位宽为 $W$ 的输入拍平拼接为单条总线，按 $S$ 位选择信号 `sel` 索引对应数据片段。循环遍历并在块首赋安全默认值，即使 $N < 2^S$ 也不会发生越界或综合出锁存器。
+- **独热码多路选择器（One-Hot MUX）** 使用至多1位为`1`的独热选择信号 `sel_oh` 对各路数据按位与后再按位或（AND-OR树）。相比级联选择链，各路延迟均衡，且 `sel_oh` 全`0`时自然输出全`0`，在处理器与总线互联中应用广泛。
+
+**Verilog实现**
+
+```verilog
+module param_mux #(
+    parameter WIDTH = 8,
+    parameter N     = 4,
+    parameter SEL_W = 2
+) (
+    input  wire [N*WIDTH-1:0] din_flat,
+    input  wire [SEL_W-1:0]   sel,
+    output reg  [WIDTH-1:0]   dout
+);
+    integer i;
+
+    always @(*) begin
+        dout = {WIDTH{1'b0}};
+        for (i = 0; i < N; i = i + 1) begin
+            if (sel == i[SEL_W-1:0]) begin
+                dout = din_flat[i*WIDTH +: WIDTH];
+            end
+        end
+    end
+endmodule
+
+module onehot_mux #(
+    parameter WIDTH = 8,
+    parameter N     = 4
+) (
+    input  wire [N*WIDTH-1:0] din_flat,
+    input  wire [N-1:0]       sel_oh,
+    output reg  [WIDTH-1:0]   dout
+);
+    integer i;
+
+    always @(*) begin
+        dout = {WIDTH{1'b0}};
+        for (i = 0; i < N; i = i + 1) begin
+            dout = dout | ({WIDTH{sel_oh[i]}} & din_flat[i*WIDTH +: WIDTH]);
+        end
+    end
+endmodule
+```
+
+### A.2 二进制与独热码互转
+
+**基本原理**
+
+- **二进制转独热码（译码器）** 在使能 `en` 有效时将 `1` 左移 `bin` 位，输出仅有第 `bin` 位为`1`的独热向量，常用于片选与写使能译码。
+- **独热码转二进制（编码器）** 假设输入 `oh` 至多1位有效，将每个有效位的下标直接按位或聚合，即可综合为无优先级链的并行或门树；同时输出 `valid = |oh` 以区分全`0`输入与第0位有效。
+
+**Verilog实现**
+
+```verilog
+module bin2onehot #(
+    parameter BIN_W = 3,
+    parameter OH_W  = 8
+) (
+    input  wire             en,
+    input  wire [BIN_W-1:0] bin,
+    output wire [OH_W-1:0]  oh
+);
+    assign oh = en ? ({{(OH_W-1){1'b0}}, 1'b1} << bin) : {OH_W{1'b0}};
+endmodule
+
+module onehot2bin #(
+    parameter OH_W  = 8,
+    parameter BIN_W = 3
+) (
+    input  wire [OH_W-1:0]  oh,
+    output reg  [BIN_W-1:0] bin,
+    output wire             valid
+);
+    integer i;
+
+    always @(*) begin
+        bin = {BIN_W{1'b0}};
+        for (i = 0; i < OH_W; i = i + 1) begin
+            bin = bin | ({BIN_W{oh[i]}} & i[BIN_W-1:0]);
+        end
+    end
+
+    assign valid = |oh;
+endmodule
+```
+
+### A.3 参数化优先编码器与前导零检测
+
+**基本原理**
+
+- **参数化优先编码器** 从多路并发有效位中提取最高优先级位的索引。采用从低位向高位遍历的阻塞赋值结构，高位有效时会覆盖低位结果，配合 `valid = |din` 区分全`0`输入。
+- **前导零检测（CLZ）** 统计 $W$ 位输入向量从最高位起连续`0`的个数，范围覆盖 $0 \sim W$ （因此输出位宽 $M$ 需满足 $2^M > W$ ，分别对应参数 `CNT_W` 与 `IN_W` ），常用于浮点规格化与位图查找。
+
+**Verilog实现**
+
+```verilog
+module priority_encoder_msb #(
+    parameter IN_W  = 8,
+    parameter IDX_W = 3
+) (
+    input  wire [IN_W-1:0]  din,
+    output reg  [IDX_W-1:0] idx,
+    output wire             valid
+);
+    integer i;
+
+    always @(*) begin
+        idx = {IDX_W{1'b0}};
+        for (i = 0; i < IN_W; i = i + 1) begin
+            if (din[i]) begin
+                idx = i[IDX_W-1:0];
+            end
+        end
+    end
+
+    assign valid = |din;
+endmodule
+
+module clz #(
+    parameter IN_W  = 8,
+    parameter CNT_W = 4 // 需满足 2^CNT_W > IN_W，覆盖 0..IN_W
+) (
+    input  wire [IN_W-1:0]  din,
+    output reg  [CNT_W-1:0] cnt
+);
+    localparam integer MAX_IDX = IN_W - 1;
+    integer i;
+    reg     found;
+
+    always @(*) begin
+        cnt   = IN_W[CNT_W-1:0];
+        found = 1'b0;
+        for (i = IN_W - 1; i >= 0; i = i - 1) begin
+            if (!found && din[i]) begin
+                cnt   = MAX_IDX[CNT_W-1:0] - i[CNT_W-1:0];
+                found = 1'b1;
+            end
+        end
+    end
+endmodule
+```
+
+### A.4 固定优先级仲裁器
+
+**基本原理**
+
+**固定优先级仲裁器** 从多路请求向量 `req` 中按固定顺序选出唯一一路输出独热授权 `grant`。设最低位 `req[0]` 优先级最高时，利用二进制补码性质：
+
+$$
+\text{grant} = \text{req} \ \& \ (\sim \text{req} + 1)
+$$
+
+`~req + 1` 会将最低有效`1`位及其以下位进位恢复，而将该位以上全部保持取反；与原 `req` 按位与后恰好仅保留最低位`1`。若需最高位优先，只需对输入输出执行位反转。
+
+**Verilog实现**
+
+```verilog
+module fixed_priority_arbiter #(
+    parameter WIDTH = 4
+) (
+    input  wire [WIDTH-1:0] req,
+    output wire [WIDTH-1:0] grant
+);
+    localparam [WIDTH-1:0] ONE = {{(WIDTH-1){1'b0}}, 1'b1};
+
+    assign grant = req & (~req + ONE);
+endmodule
+```
+
+### A.5 二进制码与格雷码互转
+
+**基本原理**
+
+**二进制码与格雷码转换器** 用于在普通二进制计数与相邻仅翻转1比特的格雷码之间互转，是异步FIFO等跨时钟域指针传输的基础模块：
+
+- **二进制转格雷码** ：最高位不变，其余位与高一位异或，即 $G = B \oplus (B \gg 1)$ 。
+- **格雷码转二进制** ：最高位不变，其余位由更高一位与当前格雷码位逐级异或还原，展开为高位前缀异或：
+
+$$
+B_i = B_{i+1} \oplus G_i = \bigoplus_{k=i}^{W-1} G_k
+$$
+
+**Verilog实现**
+
+```verilog
+module bin2gray #(
+    parameter WIDTH = 4
+) (
+    input  wire [WIDTH-1:0] bin,
+    output wire [WIDTH-1:0] gray
+);
+    assign gray = bin ^ (bin >> 1);
+endmodule
+
+module gray2bin #(
+    parameter WIDTH = 4
+) (
+    input  wire [WIDTH-1:0] gray,
+    output wire [WIDTH-1:0] bin
+);
+    genvar i;
+    generate
+        for (i = 0; i < WIDTH; i = i + 1) begin : gen_g2b
+            assign bin[i] = ^gray[WIDTH-1:i];
+        end
+    endgenerate
+endmodule
+```
+
+### A.6 常用数据位操作原语（位反转与饱和截断）
+
+**基本原理**
+
+- **位反转（Bit Reverse）** 在编译期通过 `generate for` 将高低位重新连线，不消耗逻辑门与组合延迟，常用于MSB/LSB优先序转换、CRC与FFT地址倒序。
+- **有符号饱和截断（Signed Saturation）** 在将宽位宽补码截断为 $K$ 位窄位宽（对应参数 `OUT_W` ）时避免正负卷绕（Wrap-around）。若被截去的高位与保留符号位 `din[IN_W-1 : OUT_W-1]` 全为`0`或全为`1`，说明数值未超出目标范围 $[-2^{K-1}, 2^{K-1}-1]$ ，直接截断输出；否则按原符号位钳位至最大正值或最小负值。
+
+**Verilog实现**
+
+```verilog
+module bit_reverse #(
+    parameter WIDTH = 8
+) (
+    input  wire [WIDTH-1:0] din,
+    output wire [WIDTH-1:0] dout
+);
+    genvar i;
+    generate
+        for (i = 0; i < WIDTH; i = i + 1) begin : gen_rev
+            assign dout[i] = din[WIDTH-1-i];
+        end
+    endgenerate
+endmodule
+
+module signed_saturate #(
+    parameter IN_W  = 12,
+    parameter OUT_W = 8 // 要求 IN_W > OUT_W >= 2
+) (
+    input  wire [IN_W-1:0]  din,
+    output wire [OUT_W-1:0] dout
+);
+    localparam [OUT_W-1:0] MAX_POS = {1'b0, {(OUT_W-1){1'b1}}};
+    localparam [OUT_W-1:0] MIN_NEG = {1'b1, {(OUT_W-1){1'b0}}};
+
+    wire all_zero = ~(|din[IN_W-1 : OUT_W-1]);
+    wire all_one  =  (&din[IN_W-1 : OUT_W-1]);
+    wire overflow = !(all_zero || all_one);
+
+    assign dout = overflow ? (din[IN_W-1] ? MIN_NEG : MAX_POS) : din[OUT_W-1:0];
+endmodule
+```
+
+---
+
+## 附录B：常用时序逻辑模块
+
+### B.1 异步复位同步释放复位桥
+
+**基本原理**
+
+**异步复位同步释放复位桥** 结合了异步复位与同步复位的优点：外部低有效复位 `arst_n` 拉低时，内部移位链立刻异步清零，保证无时钟时系统也能立即进入复位态；当 `arst_n` 撤离拉高时，经至少两级触发器打入`1`，使 `sync_rst_n` 在 `clk` 上升沿同步释放，避免复位撤离时刻违背恢复/移除时间（Recovery/Removal）导致部分触发器进入亚稳态。
+
+**Verilog实现**
+
+```verilog
+module reset_sync #(
+    parameter STAGES = 2 // 建议 >= 2
+) (
+    input  wire clk,
+    input  wire arst_n,     // 外部异步低有效复位
+    output wire sync_rst_n  // 同步释放后的低有效复位
+);
+    reg [STAGES-1:0] rst_pipe;
+
+    always @(posedge clk or negedge arst_n) begin
+        if (!arst_n) begin
+            rst_pipe <= {STAGES{1'b0}};
+        end else begin
+            rst_pipe <= {rst_pipe[STAGES-2:0], 1'b1};
+        end
+    end
+
+    assign sync_rst_n = rst_pipe[STAGES-1];
+endmodule
+```
+
+### B.2 边沿检测器与参数化打拍延迟链
+
+**基本原理**
+
+- **边沿检测器** 用1级触发器缓存同域输入信号 `sig_in` 的上一拍值 `sig_d`，通过组合比较当前值与上一拍值在跳变当拍产生单周期脉冲（若信号来自异步域，需先经两级同步器再输入本模块）。
+- **参数化打拍延迟链** 通过 `generate` 与寄存器数组将数据延后固定 `STAGES` 拍输出，常用于流水线控制信号对齐与多周期路径时序平衡；当 `STAGES == 0` 时自动退化为直通连线。
+
+**Verilog实现**
+
+```verilog
+module edge_detector (
+    input  wire clk,
+    input  wire rst_n,
+    input  wire sig_in,
+    output wire pos_edge,
+    output wire neg_edge,
+    output wire any_edge
+);
+    reg sig_d;
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            sig_d <= 1'b0;
+        end else begin
+            sig_d <= sig_in;
+        end
+    end
+
+    assign pos_edge =  sig_in & ~sig_d;
+    assign neg_edge = ~sig_in &  sig_d;
+    assign any_edge =  sig_in ^  sig_d;
+endmodule
+
+module delay_pipe #(
+    parameter WIDTH  = 8,
+    parameter STAGES = 3
+) (
+    input  wire             clk,
+    input  wire             rst_n,
+    input  wire             en,
+    input  wire [WIDTH-1:0] din,
+    output wire [WIDTH-1:0] dout
+);
+    generate
+        if (STAGES == 0) begin : gen_bypass
+            assign dout = din;
+        end else begin : gen_pipe
+            reg [WIDTH-1:0] pipe [0:STAGES-1];
+            integer i;
+
+            always @(posedge clk or negedge rst_n) begin
+                if (!rst_n) begin
+                    for (i = 0; i < STAGES; i = i + 1) begin
+                        pipe[i] <= {WIDTH{1'b0}};
+                    end
+                end else if (en) begin
+                    pipe[0] <= din;
+                    for (i = 1; i < STAGES; i = i + 1) begin
+                        pipe[i] <= pipe[i-1];
+                    end
+                end
+            end
+
+            assign dout = pipe[STAGES-1];
+        end
+    endgenerate
+endmodule
+```
+
+### B.3 跨时钟域单比特同步器与脉冲同步器
+
+**基本原理**
+
+- **两级触发器同步器（2-FF Synchronizer）** 在目标时钟域串联两级触发器，为第一级触发器留出完整1个时钟周期供亚稳态收敛，适用于单比特慢变控制信号或格雷码（不可直接用于普通多比特二进制总线）。
+- **翻转法脉冲同步器（Toggle Pulse Synchronizer）** 解决快时钟域单周期窄脉冲跨入慢时钟域时容易被漏采的问题：源域每收到1个脉冲即翻转寄存器 `src_toggle` 的电平，目的域经两级同步后再打一拍做异或边沿检测，从而稳定还原出单周期脉冲。工程约束是源域相邻两次脉冲间隔需大于目的域约2~3个时钟周期。
+
+**Verilog实现**
+
+```verilog
+module sync_2ff #(
+    parameter WIDTH = 1
+) (
+    input  wire             clk,
+    input  wire             rst_n,
+    input  wire [WIDTH-1:0] din,
+    output wire [WIDTH-1:0] dout
+);
+    reg [WIDTH-1:0] sync_stage1;
+    reg [WIDTH-1:0] sync_stage2;
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            sync_stage1 <= {WIDTH{1'b0}};
+            sync_stage2 <= {WIDTH{1'b0}};
+        end else begin
+            sync_stage1 <= din;
+            sync_stage2 <= sync_stage1;
+        end
+    end
+
+    assign dout = sync_stage2;
+endmodule
+
+module pulse_sync (
+    input  wire src_clk,
+    input  wire src_rst_n,
+    input  wire src_pulse,
+    input  wire dst_clk,
+    input  wire dst_rst_n,
+    output wire dst_pulse
+);
+    reg src_toggle;
+    reg dst_sync1;
+    reg dst_sync2;
+    reg dst_sync3;
+
+    always @(posedge src_clk or negedge src_rst_n) begin
+        if (!src_rst_n) begin
+            src_toggle <= 1'b0;
+        end else if (src_pulse) begin
+            src_toggle <= ~src_toggle;
+        end
+    end
+
+    always @(posedge dst_clk or negedge dst_rst_n) begin
+        if (!dst_rst_n) begin
+            dst_sync1 <= 1'b0;
+            dst_sync2 <= 1'b0;
+            dst_sync3 <= 1'b0;
+        end else begin
+            dst_sync1 <= src_toggle;
+            dst_sync2 <= dst_sync1;
+            dst_sync3 <= dst_sync2;
+        end
+    end
+
+    assign dst_pulse = dst_sync2 ^ dst_sync3;
+endmodule
+```
+
+### B.4 轮询仲裁器
+
+**基本原理**
+
+**轮询仲裁器（Round-Robin Arbiter）** 在每次授权后动态旋转优先级，避免固定优先级导致低优先级请求长期饥饿。掩码法维护屏蔽寄存器 `mask`（遮蔽上次胜出者及其更低位）：本拍先对 `req & mask` 执行最低位固定优先级仲裁，若掩码后无请求则回卷至原始 `req` 仲裁；一旦发生授权，更新 `mask <= ~((grant - 1) | grant)` ，使下次从上次胜出者的更高一位开始轮询。
+
+**Verilog实现**
+
+```verilog
+module rr_arbiter #(
+    parameter WIDTH = 4
+) (
+    input  wire             clk,
+    input  wire             rst_n,
+    input  wire [WIDTH-1:0] req,
+    output wire [WIDTH-1:0] grant
+);
+    localparam [WIDTH-1:0] ONE = {{(WIDTH-1){1'b0}}, 1'b1};
+
+    reg  [WIDTH-1:0] mask;
+    wire [WIDTH-1:0] masked_req;
+    wire [WIDTH-1:0] masked_grant;
+    wire [WIDTH-1:0] raw_grant;
+
+    assign masked_req   = req & mask;
+    assign masked_grant = masked_req & (~masked_req + ONE);
+    assign raw_grant    = req & (~req + ONE);
+    assign grant        = (|masked_req) ? masked_grant : raw_grant;
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            mask <= {WIDTH{1'b1}};
+        end else if (|grant) begin
+            mask <= ~((grant - ONE) | grant);
+        end
+    end
+endmodule
+```
+
+### B.5 Valid-Ready握手流水级（Skid Buffer）
+
+**基本原理**
+
+**Valid-Ready握手流水级（Skid Buffer / Register Slice）** 用于在流式握手接口（如AXI、TileLink或处理器流水线级间）中同时打断前向 `valid`/`data` 与反向 `ready` 组合时序路径，且保持每拍1笔数据的满吞吐率。其内部包含主输出寄存器 `out` 与旁路暂存槽 `skid`：
+
+- `s_ready = !skid_valid` 由寄存器直接驱动，彻底隔离下游 `m_ready` 的组合反压路径。
+- 当主输出被下游反压（`m_valid && !m_ready`）且上游本拍发来新数据时，数据暂存入 `skid` 槽并拉低 `s_ready`；下游恢复接收后，优先将 `skid` 槽数据送入主输出并立刻重新释放 `s_ready`。
+
+**Verilog实现**
+
+```verilog
+module skid_buffer #(
+    parameter DATA_W = 32
+) (
+    input  wire              clk,
+    input  wire              rst_n,
+
+    input  wire              s_valid,
+    output wire              s_ready,
+    input  wire [DATA_W-1:0] s_data,
+
+    output wire              m_valid,
+    input  wire              m_ready,
+    output wire [DATA_W-1:0] m_data
+);
+    reg              out_valid;
+    reg [DATA_W-1:0] out_data;
+    reg              skid_valid;
+    reg [DATA_W-1:0] skid_data;
+
+    assign s_ready = !skid_valid;
+    assign m_valid = out_valid;
+    assign m_data  = out_data;
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            out_valid  <= 1'b0;
+            out_data   <= {DATA_W{1'b0}};
+            skid_valid <= 1'b0;
+            skid_data  <= {DATA_W{1'b0}};
+        end else if (!skid_valid) begin
+            // 正常态：s_ready 为高
+            if (out_valid && !m_ready) begin
+                // 下游反压：若上游握手进来新数据，则暂存到 skid 槽
+                if (s_valid) begin
+                    skid_valid <= 1'b1;
+                    skid_data  <= s_data;
+                end
+            end else begin
+                // 主输出空或本拍被下游消费：直接装载新数据
+                out_valid <= s_valid;
+                if (s_valid) begin
+                    out_data <= s_data;
+                end
+            end
+        end else begin
+            // 满载态：s_ready 为低，等待下游消费主输出
+            if (m_ready) begin
+                out_valid  <= 1'b1;
+                out_data   <= skid_data;
+                skid_valid <= 1'b0;
+            end
+        end
+    end
+endmodule
+```
+
+### B.6 整数时钟分频器与使能脉冲发生器
+
+**基本原理**
+
+**整数分频与使能脉冲** 用于从高频主时钟衍生低频节拍。在FPGA与ASIC同步设计中， **优先采用单周期时钟使能脉冲（Clock Enable / Tick）** 在原时钟域控制慢速逻辑，以避免逻辑生成时钟带来的时钟树偏斜与静态时序分析复杂性；仅在接口确实需要对外输出低频时钟（如SPI/I2C串行时钟）时使用分频器：
+
+- **使能脉冲发生器** ：计数器从 $0$ 计至 $N - 1$ 回零（ $N$ 对应参数 `DIV` ），在计满当拍输出1个主时钟周期高脉冲 `tick`。
+- **50%占空比偶分频** ：每计满 $N/2$ 拍翻转一次输出时钟。
+- **50%占空比奇分频** （ $N \ge 3$ ）：上升沿生成高电平持续 $(N-1)/2$ 拍的脉冲 `clk_p`，下降沿将其延迟半拍得 `clk_n`，二者相或 `clk_p | clk_n` 即得高低电平各占 $N/2$ 拍的对称时钟。
+
+**Verilog实现**
+
+```verilog
+module clk_en_gen #(
+    parameter DIV   = 10, // 要求 DIV >= 2
+    parameter WIDTH = 4
+) (
+    input  wire clk,
+    input  wire rst_n,
+    output reg  tick
+);
+    localparam integer MAX_VAL = DIV - 1;
+    reg [WIDTH-1:0] cnt;
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            cnt  <= {WIDTH{1'b0}};
+            tick <= 1'b0;
+        end else if (cnt == MAX_VAL[WIDTH-1:0]) begin
+            cnt  <= {WIDTH{1'b0}};
+            tick <= 1'b1;
+        end else begin
+            cnt  <= cnt + {{(WIDTH-1){1'b0}}, 1'b1};
+            tick <= 1'b0;
+        end
+    end
+endmodule
+
+module clk_div_even #(
+    parameter DIV   = 4, // 要求为大于等于 2 的偶数
+    parameter WIDTH = 2
+) (
+    input  wire clk,
+    input  wire rst_n,
+    output reg  clk_out
+);
+    localparam integer HALF_MAX = (DIV / 2) - 1;
+    reg [WIDTH-1:0] cnt;
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            cnt     <= {WIDTH{1'b0}};
+            clk_out <= 1'b0;
+        end else if (cnt == HALF_MAX[WIDTH-1:0]) begin
+            cnt     <= {WIDTH{1'b0}};
+            clk_out <= ~clk_out;
+        end else begin
+            cnt <= cnt + {{(WIDTH-1){1'b0}}, 1'b1};
+        end
+    end
+endmodule
+
+module clk_div_odd #(
+    parameter DIV   = 5, // 要求为大于等于 3 的奇数
+    parameter WIDTH = 3
+) (
+    input  wire clk,
+    input  wire rst_n,
+    output wire clk_out
+);
+    localparam integer MAX_VAL = DIV - 1;
+    localparam integer HALF    = (DIV - 1) / 2;
+
+    reg [WIDTH-1:0] cnt;
+    reg             clk_p;
+    reg             clk_n;
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            cnt   <= {WIDTH{1'b0}};
+            clk_p <= 1'b0;
+        end else begin
+            cnt   <= (cnt == MAX_VAL[WIDTH-1:0]) ? {WIDTH{1'b0}} : (cnt + {{(WIDTH-1){1'b0}}, 1'b1});
+            clk_p <= (cnt < HALF[WIDTH-1:0]);
+        end
+    end
+
+    always @(negedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            clk_n <= 1'b0;
+        end else begin
+            clk_n <= clk_p;
+        end
+    end
+
+    assign clk_out = clk_p | clk_n;
+endmodule
+```
+
+### B.7 同步FIFO
+
+**基本原理**
+
+**同步FIFO** 在单一时钟域内实现先入先出弹性数据缓冲。当地址位宽为 $M$ （对应参数 `ADDR_W` ）、深度为 $2^M$ 时，将读写指针扩展1位至 $M + 1$ 位，最高位作为折返圈数标志：
+
+- **判空** ：`w_ptr == r_ptr`（折返位与地址位全相等）。
+- **判满** ：`w_ptr[ADDR_W] != r_ptr[ADDR_W]` 且低位地址相等（写指针领先读指针整一圈）。
+
+下面采用标准同步读（`rd_en` 握手后下一拍 `dout` 有效，易于推断BRAM）；若小深度FIFO需要首字直通（FWFT），可将读端改为组合输出 `assign dout = mem[r_ptr[ADDR_W-1:0]];` 。
+
+**Verilog实现**
+
+```verilog
+module sync_fifo #(
+    parameter DATA_W = 8,
+    parameter ADDR_W = 4
+) (
+    input  wire              clk,
+    input  wire              rst_n,
+    input  wire              wr_en,
+    input  wire [DATA_W-1:0] din,
+    input  wire              rd_en,
+    output reg  [DATA_W-1:0] dout,
+    output wire              full,
+    output wire              empty
+);
+    localparam DEPTH = (1 << ADDR_W);
+    localparam [ADDR_W:0] ONE = {{ADDR_W{1'b0}}, 1'b1};
+
+    reg [DATA_W-1:0] mem [0:DEPTH-1];
+    reg [ADDR_W:0]   w_ptr;
+    reg [ADDR_W:0]   r_ptr;
+
+    wire w_fire = wr_en && !full;
+    wire r_fire = rd_en && !empty;
+
+    assign empty = (w_ptr == r_ptr);
+    assign full  = (w_ptr[ADDR_W] != r_ptr[ADDR_W]) &&
+                   (w_ptr[ADDR_W-1:0] == r_ptr[ADDR_W-1:0]);
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            w_ptr <= {(ADDR_W+1){1'b0}};
+        end else if (w_fire) begin
+            mem[w_ptr[ADDR_W-1:0]] <= din;
+            w_ptr                  <= w_ptr + ONE;
+        end
+    end
+
+    always @(posedge clk or negedge rst_n) begin
+        if (!rst_n) begin
+            r_ptr <= {(ADDR_W+1){1'b0}};
+            dout  <= {DATA_W{1'b0}};
+        end else if (r_fire) begin
+            dout  <= mem[r_ptr[ADDR_W-1:0]];
+            r_ptr <= r_ptr + ONE;
+        end
+    end
+endmodule
+```
+
+### B.8 异步FIFO
+
+**基本原理**
+
+**异步FIFO** 用于读写处于不同时钟域的多比特数据流跨时钟域缓冲，深度需为2的幂次（且 `ADDR_W >= 2` ）。读写指针各自扩展1位，先转为格雷码再经两级触发器同步到对方时钟域，保证指针每次递增仅翻转1比特：
+
+- **读域判空** ：读指针次态格雷码与同步后的写指针格雷码完全相等（ `rgray_next == wgray_sync2` ）。
+- **写域判满** ：写指针次态格雷码的最高两位与同步后的读指针格雷码均取反、其余低位相等（ `wgray_next == {~rgray_sync2[ADDR_W:ADDR_W-1], rgray_sync2[ADDR_W-2:0]}` ）。
+- 两级同步延迟会使空满标志趋于保守（可能短暂“假满”或“假空”），但能严格保证不发生上溢或下溢。
+
+**Verilog实现**
+
+```verilog
+module async_fifo #(
+    parameter DATA_W = 8,
+    parameter ADDR_W = 4 // 要求 ADDR_W >= 2
+) (
+    input  wire              wclk,
+    input  wire              wrst_n,
+    input  wire              wr_en,
+    input  wire [DATA_W-1:0] din,
+    output reg               wfull,
+
+    input  wire              rclk,
+    input  wire              rrst_n,
+    input  wire              rd_en,
+    output reg  [DATA_W-1:0] dout,
+    output reg               rempty
+);
+    localparam DEPTH = (1 << ADDR_W);
+    localparam [ADDR_W:0] ONE = {{ADDR_W{1'b0}}, 1'b1};
+
+    reg [DATA_W-1:0] mem [0:DEPTH-1];
+
+    // 写时钟域指针与同步寄存器
+    reg  [ADDR_W:0] wbin;
+    reg  [ADDR_W:0] wgray;
+    reg  [ADDR_W:0] rgray_sync1;
+    reg  [ADDR_W:0] rgray_sync2;
+
+    wire [ADDR_W:0] wbin_next;
+    wire [ADDR_W:0] wgray_next;
+    wire            wfull_next;
+
+    // 读时钟域指针与同步寄存器
+    reg  [ADDR_W:0] rbin;
+    reg  [ADDR_W:0] rgray;
+    reg  [ADDR_W:0] wgray_sync1;
+    reg  [ADDR_W:0] wgray_sync2;
+
+    wire [ADDR_W:0] rbin_next;
+    wire [ADDR_W:0] rgray_next;
+    wire            rempty_next;
+
+    // ---------------- 写时钟域 ----------------
+    assign wbin_next  = wbin + ((wr_en && !wfull) ? ONE : {(ADDR_W+1){1'b0}});
+    assign wgray_next = wbin_next ^ (wbin_next >> 1);
+    assign wfull_next = (wgray_next == {~rgray_sync2[ADDR_W:ADDR_W-1], rgray_sync2[ADDR_W-2:0]});
+
+    always @(posedge wclk) begin
+        if (wr_en && !wfull) begin
+            mem[wbin[ADDR_W-1:0]] <= din;
+        end
+    end
+
+    always @(posedge wclk or negedge wrst_n) begin
+        if (!wrst_n) begin
+            wbin        <= {(ADDR_W+1){1'b0}};
+            wgray       <= {(ADDR_W+1){1'b0}};
+            wfull       <= 1'b0;
+            rgray_sync1 <= {(ADDR_W+1){1'b0}};
+            rgray_sync2 <= {(ADDR_W+1){1'b0}};
+        end else begin
+            wbin        <= wbin_next;
+            wgray       <= wgray_next;
+            wfull       <= wfull_next;
+            rgray_sync1 <= rgray;
+            rgray_sync2 <= rgray_sync1;
+        end
+    end
+
+    // ---------------- 读时钟域 ----------------
+    assign rbin_next   = rbin + ((rd_en && !rempty) ? ONE : {(ADDR_W+1){1'b0}});
+    assign rgray_next  = rbin_next ^ (rbin_next >> 1);
+    assign rempty_next = (rgray_next == wgray_sync2);
+
+    always @(posedge rclk or negedge rrst_n) begin
+        if (!rrst_n) begin
+            rbin        <= {(ADDR_W+1){1'b0}};
+            rgray       <= {(ADDR_W+1){1'b0}};
+            rempty      <= 1'b1;
+            dout        <= {DATA_W{1'b0}};
+            wgray_sync1 <= {(ADDR_W+1){1'b0}};
+            wgray_sync2 <= {(ADDR_W+1){1'b0}};
+        end else begin
+            if (rd_en && !rempty) begin
+                dout <= mem[rbin[ADDR_W-1:0]];
+            end
+            rbin        <= rbin_next;
+            rgray       <= rgray_next;
+            rempty      <= rempty_next;
+            wgray_sync1 <= wgray;
+            wgray_sync2 <= wgray_sync1;
+        end
+    end
+endmodule
 ```
