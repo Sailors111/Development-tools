@@ -18,11 +18,12 @@
   - [10. SV随机化、功能覆盖率、断言与DPI-C](#10-sv随机化功能覆盖率断言与dpi-c)
 - [附录A：常用组合逻辑模块](#附录a常用组合逻辑模块)
   - [A.1 参数化MUX与独热MUX](#a1-参数化mux与独热mux)
-  - [A.2 二进制与独热码互转](#a2-二进制与独热码互转)
-  - [A.3 参数化优先编码器与前导零检测](#a3-参数化优先编码器与前导零检测)
-  - [A.4 固定优先级仲裁器](#a4-固定优先级仲裁器)
-  - [A.5 二进制码与格雷码互转](#a5-二进制码与格雷码互转)
-  - [A.6 常用数据位操作原语（位反转与饱和截断）](#a6-常用数据位操作原语位反转与饱和截断)
+  - [A.2 参数化DEMUX与独热DEMUX（数据分配器）](#a2-参数化demux与独热demux数据分配器)
+  - [A.3 二进制与独热码互转](#a3-二进制与独热码互转)
+  - [A.4 参数化优先编码器与前导零检测](#a4-参数化优先编码器与前导零检测)
+  - [A.5 固定优先级仲裁器](#a5-固定优先级仲裁器)
+  - [A.6 二进制码与格雷码互转](#a6-二进制码与格雷码互转)
+  - [A.7 常用数据位操作原语（位反转与饱和截断）](#a7-常用数据位操作原语位反转与饱和截断)
 - [附录B：常用时序逻辑模块](#附录b常用时序逻辑模块)
   - [B.1 异步复位同步释放复位桥](#b1-异步复位同步释放复位桥)
   - [B.2 边沿检测器与参数化打拍延迟链](#b2-边沿检测器与参数化打拍延迟链)
@@ -1490,7 +1491,60 @@ module onehot_mux #(
 endmodule
 ```
 
-### A.2 二进制与独热码互转
+### A.2 参数化DEMUX与独热DEMUX（数据分配器）
+
+**基本原理**
+
+**数据分配器（解复用器，Demultiplexer / DEMUX）** 执行多路选择器的逆操作，将1路位宽为 $W$ 的输入数据按选择信号路由至 $N$ 路输出中的指定通道，未选通通道输出全`0`（常用于多Bank写数据分发与流式通道路由）：
+
+- **参数化1对N数据分配器** 根据使能 `en` 与 $S$ 位选择信号 `sel` 将输入 `din` 路由到对应输出位片。块首对输出向量整体清零，使 `en` 无效或 $N < 2^S$ 时越界选择均安全输出全`0`，避免综合出锁存器。
+- **独热码数据分配器（One-Hot DEMUX）** 直接使用独热选择信号 `sel_oh` 对每路输出做单级按位与门控，省去二进制译码器延迟；`sel_oh` 全`0`时自然关断全部通道，若允许多个选通位同时为`1`还可扩展为多播分发。
+
+**Verilog实现**
+
+```verilog
+module param_demux #(
+    parameter WIDTH = 8,
+    parameter N     = 4,
+    parameter SEL_W = 2
+) (
+    input  wire               en,
+    input  wire [WIDTH-1:0]   din,
+    input  wire [SEL_W-1:0]   sel,
+    output reg  [N*WIDTH-1:0] dout_flat
+);
+    integer i;
+
+    always @(*) begin
+        dout_flat = {(N*WIDTH){1'b0}};
+        if (en) begin
+            for (i = 0; i < N; i = i + 1) begin
+                if (sel == i[SEL_W-1:0]) begin
+                    dout_flat[i*WIDTH +: WIDTH] = din;
+                end
+            end
+        end
+    end
+endmodule
+
+module onehot_demux #(
+    parameter WIDTH = 8,
+    parameter N     = 4
+) (
+    input  wire [WIDTH-1:0]   din,
+    input  wire [N-1:0]       sel_oh,
+    output wire [N*WIDTH-1:0] dout_flat
+);
+    genvar i;
+    generate
+        for (i = 0; i < N; i = i + 1) begin : gen_ch
+            assign dout_flat[i*WIDTH +: WIDTH] = {WIDTH{sel_oh[i]}} & din;
+        end
+    endgenerate
+endmodule
+```
+
+### A.3 二进制与独热码互转
 
 **基本原理**
 
@@ -1532,7 +1586,7 @@ module onehot2bin #(
 endmodule
 ```
 
-### A.3 参数化优先编码器与前导零检测
+### A.4 参数化优先编码器与前导零检测
 
 **基本原理**
 
@@ -1588,14 +1642,14 @@ module clz #(
 endmodule
 ```
 
-### A.4 固定优先级仲裁器
+### A.5 固定优先级仲裁器
 
 **基本原理**
 
 **固定优先级仲裁器** 从多路请求向量 `req` 中按固定顺序选出唯一一路输出独热授权 `grant`。设最低位 `req[0]` 优先级最高时，利用二进制补码性质：
 
 $$
-\text{grant} = \text{req} \ \& \ (\sim \text{req} + 1)
+\text{grant} = \text{req} \land (\sim \text{req} + 1)
 $$
 
 `~req + 1` 会将最低有效`1`位及其以下位进位恢复，而将该位以上全部保持取反；与原 `req` 按位与后恰好仅保留最低位`1`。若需最高位优先，只需对输入输出执行位反转。
@@ -1615,7 +1669,7 @@ module fixed_priority_arbiter #(
 endmodule
 ```
 
-### A.5 二进制码与格雷码互转
+### A.6 二进制码与格雷码互转
 
 **基本原理**
 
@@ -1655,7 +1709,7 @@ module gray2bin #(
 endmodule
 ```
 
-### A.6 常用数据位操作原语（位反转与饱和截断）
+### A.7 常用数据位操作原语（位反转与饱和截断）
 
 **基本原理**
 
